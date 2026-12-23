@@ -1,0 +1,65 @@
+name: bake
+# Bakes the Design 8 rooms (day + evening lightmaps) on GitHub's machines.
+# Run it from the Actions tab (Run workflow) or: gh workflow run bake.yml -f rooms=kitchen -f sizes=M
+on:
+  workflow_dispatch:
+    inputs:
+      rooms:   {description: 'rooms (comma list)', default: 'living,bedroom,bathroom,stairs,kitchen'}
+      sizes:   {description: 'sizes (comma list)', default: 'S,M,L'}
+      mode:    {description: 'all = bake + previews, preview_day = quick look only', default: 'all'}
+      samples: {description: 'samples per pixel', default: '64'}
+      arch:    {description: 'room lightmap size', default: '2048'}
+      furn:    {description: 'furniture lightmap size', default: '1024'}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          r = [x.strip() for x in "${{ inputs.rooms }}".split(',') if x.strip()]
+          s = [x.strip() for x in "${{ inputs.sizes }}".split(',') if x.strip()]
+          print('matrix=' + json.dumps({'include': [{'room': a, 'size': b} for a in r for b in s]}))
+          PY
+
+  bake:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    name: ${{ matrix.room }}-${{ matrix.size }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Blender
+        id: cb
+        uses: actions/cache@v4
+        with:
+          path: ~/blender
+          key: blender-4.5.18-linux-x64
+      - name: Download Blender 4.5.18 LTS
+        if: steps.cb.outputs.cache-hit != 'true'
+        run: |
+          curl -sL https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz | tar xJ -C ~
+          mv ~/blender-4.5.18-linux-x64 ~/blender
+      - name: System libraries
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxrender1 libxxf86vm1 libxfixes3 > /dev/null
+      - name: Bake ${{ matrix.room }} ${{ matrix.size }}
+        run: |
+          nproc
+          ~/blender/blender -b --factory-startup -t 0 --python run.py -- ${{ matrix.room }} ${{ matrix.size }} ${{ inputs.mode }} \
+            out/${{ matrix.room }}-${{ matrix.size }} models/sky.hdr models ${{ inputs.samples }} ${{ inputs.arch }} ${{ inputs.furn }} 2>&1 \
+            | tee bake.log | grep -E "BAKED|DONE|GLB|Error|Traceback|File \"|Saved:" || true
+          grep -q DONE bake.log || grep -q "Saved:" bake.log || (tail -40 bake.log; exit 1)
+          rm -f out/*/*.exr out/*/sky_nosun.hdr
+          cp bake.log out/${{ matrix.room }}-${{ matrix.size }}/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.room }}-${{ matrix.size }}
+          path: out/
+          retention-days: 30
