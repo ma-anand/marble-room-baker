@@ -22,6 +22,8 @@ class Room:
         s.scn = bpy.context.scene
         s.M, s.surf, s.views, s.lamps, s.furn, s.nolm, s.emit = {}, [], {}, [], [], [], {}
         s.walls = {}
+        s.live, s.live_objs, s.extra = [], [], {}
+        s.arch_min = 0
         s.base_materials()
 
     # ------------------------------------------------------------ materials
@@ -77,6 +79,17 @@ class Room:
         s.emitter('emit_led', (1.0, 0.72, 0.45), 40)
         s.emitter('emit_spot', (1.0, 0.85, 0.7), 30)
         s.emitter('emit_lamp', (1.0, 0.78, 0.5), 12)
+        s.emitter('emit_win', (1.0, 0.74, 0.45), 3)
+        s.mat('gold', (1.0, 0.76, 0.33), 0.25, metal=1.0)
+        s.mat('brass', (0.72, 0.52, 0.2), 0.35, metal=1.0)
+        s.mat('red_cloth', (0.42, 0.05, 0.05), 0.9)
+        s.mat('live', (0.72, 0.71, 0.70), 0.4)
+        s.mat('ground', (0.30, 0.33, 0.22), 0.95)
+        s.mat('grass', (0.20, 0.28, 0.11), 0.95)
+        s.mat('road', (0.16, 0.16, 0.16), 0.9)
+        s.mat('kerb', (0.55, 0.54, 0.51), 0.85)
+        s.mat('cover', (0.36, 0.37, 0.39), 0.75)
+        s.mat('leaf', (0.10, 0.20, 0.07), 0.8)
 
     def stone(s, key, label, typ, albedo=0.72):
         """a surface the customer can change (stone, tile or paint)"""
@@ -146,6 +159,80 @@ class Room:
         bm = bmesh.new(); vs = [bm.verts.new(p) for p in pts]; bm.faces.new(vs)
         return s.obj(name, bm, m, group)
 
+    def lathe(s, name, prof, x, y, z0, m, seg=32, group='arch'):
+        """a turned shape (pillar, dome, bell): prof = [(radius, height), ...] bottom to top"""
+        bm = bmesh.new(); rings = []
+        for r, z in prof:
+            if r < 1e-5: rings.append([bm.verts.new((x, y, z0 + z))])
+            else: rings.append([bm.verts.new((x + r * math.cos(2 * math.pi * k / seg), y + r * math.sin(2 * math.pi * k / seg), z0 + z)) for k in range(seg)])
+        for a, b in zip(rings, rings[1:]):
+            if len(a) == 1 and len(b) == 1: continue
+            for k in range(seg):
+                k1 = (k + 1) % seg
+                if len(a) == 1: bm.faces.new((a[0], b[k1], b[k]))
+                elif len(b) == 1: bm.faces.new((a[k], a[k1], b[0]))
+                else: bm.faces.new((a[k], a[k1], b[k1], b[k]))
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+        ob = s.obj(name, bm, m, group)
+        s.smooth_sharp(ob)
+        return ob
+
+    def smooth_sharp(s, ob, deg=38):
+        """smooth shading with sharp edges where faces meet at a clear angle"""
+        bm = bmesh.new(); bm.from_mesh(ob.data)
+        for f in bm.faces: f.smooth = True
+        lim = math.cos(math.radians(deg))
+        for e in bm.edges:
+            if len(e.link_faces) == 2: e.smooth = e.link_faces[0].normal.dot(e.link_faces[1].normal) > lim
+            else: e.smooth = False
+        bm.to_mesh(ob.data); bm.free()
+
+    def extrude_xz(s, name, pts, y0, y1, m, group='arch'):
+        """a flat outline in the x-z plane (an arch, a panel) pulled from y0 to y1"""
+        bm = bmesh.new()
+        f = bm.faces.new([bm.verts.new((px, y0, pz)) for px, pz in pts])
+        r = bmesh.ops.extrude_face_region(bm, geom=[f])
+        bmesh.ops.translate(bm, vec=(0, y1 - y0, 0), verts=[e for e in r['geom'] if isinstance(e, bmesh.types.BMVert)])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        return s.obj(name, bm, m, group)
+
+    # ------------------------------------------------------------ live designer objects
+    def live_proxy(s, kind, x, y, z0, z1, r, seg=40, nz=8):
+        """A stand-in cylinder where the viewer builds an object the customer designs (pillar,
+        railing pillar). It casts its shadow in the bake and catches the light the real object
+        gets; it is baked into its own strip (lm_live) and left out of room.glb."""
+        bm = bmesh.new()
+        rows = [[bm.verts.new((x + r * math.cos(2 * math.pi * k / seg), y + r * math.sin(2 * math.pi * k / seg), z0 + (z1 - z0) * j / nz))
+                 for k in range(seg + 1)] for j in range(nz + 1)]
+        for j in range(nz):
+            for k in range(seg): bm.faces.new((rows[j][k], rows[j][k + 1], rows[j + 1][k + 1], rows[j + 1][k]))
+        i = len(s.live)
+        ob = s.obj('Live_%s_%d' % (kind, i), bm, 'live', 'live')
+        for p in ob.data.polygons: p.use_smooth = True
+        ob['uvdone'] = 1; ob['live'] = i; ob['seg'] = seg; ob['nz'] = nz
+        s.live.append({'i': i, 'kind': kind, 'x': round(x, 4), 'y': round(y, 4), 'z0': round(z0, 4), 'z1': round(z1, 4), 'r': r})
+        s.live_objs.append(ob)
+        return ob
+
+    def live_uvs(s):
+        """column i of the strip = proxy i, unrolled: u = angle around (from +x, counter-clockwise), v = height"""
+        N = max(1, len(s.live)); pu, pv = 0.1, 0.03
+        for ob in s.live_objs:
+            me = ob.data; i = ob['live']; seg = ob['seg']
+            uv = me.uv_layers.new(name='uv'); lm = me.uv_layers.new(name='lm')
+            P = s.live[i]
+            for p in me.polygons:
+                # the polygon's corner order is (k, k+1, k+1 top, k top): use the face index for k, not atan2 (seam)
+                k = p.index % seg
+                for c, li in enumerate(p.loop_indices):
+                    co = me.vertices[me.loops[li].vertex_index].co
+                    kk = k + (1 if c in (1, 2) else 0)
+                    a = kk / seg; h = (co.z - P['z0']) / max(1e-6, P['z1'] - P['z0'])
+                    uv.data[li].uv = (a, h)
+                    lm.data[li].uv = ((i + pu + (1 - 2 * pu) * a) / N, pv + (1 - 2 * pv) * h)
+            me.uv_layers.active = lm
+        return N
+
     # ------------------------------------------------------------ surfaces registry
     def register(s, ob, key, label, typ, hot, uvmode='box', origin=None, right=None, size=None):
         ob['surf'] = key
@@ -155,6 +242,11 @@ class Room:
         if origin is not None: ob['uvo'] = list(origin)
         if right is not None: ob['uvr'] = list(right)
         return ob
+
+    def virtual(s, key, label, typ, hot, area, size=None):
+        """a surface the viewer builds itself (designer pillars, railing): no mesh in the room file"""
+        s.surf.append({'k': key, 'label': label, 'type': typ, 'hot': list(hot), 'uv': 'live', 'size': size,
+                       'area': round(area, 3), 'obj': [], 'virtual': 1})
 
     def add_to_surface(s, ob, key):
         for e in s.surf:
@@ -269,8 +361,8 @@ class Room:
             s.wall(sd, openings.get(sd, ()), surface=sd in surfaces)
         if skirting: s.skirting(openings)
 
-    def skirting(s, openings, h=0.09, t=0.012):
-        for sd in 'blrf':
+    def skirting(s, openings, h=0.09, t=0.012, sides='blrf'):
+        for sd in sides:
             o, r, n, L = s.wall_frame(sd)
             cuts = sorted((op['u0'] - (0.05 if op['kind'] == 'door' else 0), op['u1'] + (0.05 if op['kind'] == 'door' else 0))
                           for op in openings.get(sd, ()) if op['z0'] < 0.01)
@@ -524,15 +616,18 @@ class Room:
 
     def finish(s, mode, samples=64, arch_res=2048, furn_res=1024):
         """mode: preview_day | preview_night | bake | bake_day | bake_night"""
+        arch_res = max(arch_res, s.arch_min)
         s.metric_uvs()
         arch = [o for o in s.scn.objects if o.type == 'MESH' and o.get('lm') == 'arch']
         s.unwrap(arch, 0.004); s.unwrap(s.furn, 0.006)
+        live_n = s.live_uvs() if s.live_objs else 0
         # surface areas (m2) for quantities
         for e in s.surf:
+            if e.get('virtual'): continue
             a = 0.0
             for nm in e['obj']:
                 ob = bpy.data.objects[nm]
-                a += sum(p.area for p in ob.data.polygons if (e['type'] not in ('floor', 'slab') or p.normal.z > 0.5))
+                a += sum(p.area for p in ob.data.polygons if (e['type'] not in ('floor', 'slab') or e.get('allfaces') or p.normal.z > 0.5))
             e['area'] = round(a, 3)
         s.cycles(samples)
         if mode.startswith('preview'):
@@ -540,29 +635,32 @@ class Room:
         previews = mode == 'all'
         if previews: mode = 'bake'
         bpy.ops.object.select_all(action='DESELECT')
+        for o in s.live_objs: o.hide_set(True)          # the viewer builds these itself
         bpy.ops.export_scene.gltf(filepath=os.path.join(s.work, 'room.glb'), export_format='GLB', export_apply=True, export_texcoords=True,
                                   export_normals=True, export_materials='EXPORT', export_image_format='JPEG', export_jpeg_quality=85,
-                                  export_extras=True, export_cameras=False, export_lights=False, export_yup=True)
+                                  export_extras=True, export_cameras=False, export_lights=False, export_yup=True, use_visible=True)
+        for o in s.live_objs: o.hide_set(False)
         if mode == 'glb':
-            print('GLB', s.key, s.size, len(arch), 'arch', len(s.furn), 'furn', [(e['k'], e['area']) for e in s.surf], flush=True); return
+            print('GLB', s.key, s.size, len(arch), 'arch', len(s.furn), 'furn', live_n, 'live', [(e['k'], e['area']) for e in s.surf], flush=True); return
         only = mode.split('_')[1] if '_' in mode else None
         meta = {'room': s.key, 'size': s.size, 'label': s.label, 'W': s.W, 'D': s.D, 'H': s.H, 'band': getattr(s, 'band_z', s.H),
                 'sun_elev': math.degrees(s.sun_el), 'world_rot': math.degrees(s.world_rot),
-                'surfaces': s.surf, 'views': s.views, 'scale': {}}
+                'surfaces': s.surf, 'views': s.views, 'scale': {}, 'live': s.live, 'live_n': live_n, 'extra': s.extra}
         mp = os.path.join(s.work, 'meta.json')
         if only and os.path.exists(mp): meta['scale'] = json.load(open(mp)).get('scale', {})
         for m in ('day', 'night'):
             if only and m != only: continue
             s.set_mode(m)
-            for grp, objs, res in (('arch', arch, arch_res), ('furn', s.furn, furn_res)):
+            for grp, objs, res in (('arch', arch, arch_res), ('furn', s.furn, furn_res), ('live', s.live_objs, (min(4096, max(512, 64 * live_n)), 512))):
                 if not objs: continue
                 t = time.time()
-                img = bpy.data.images.new('LM_%s_%s' % (grp, m), res, res, alpha=False, float_buffer=True)
+                rw, rh = res if isinstance(res, tuple) else (res, res)
+                img = bpy.data.images.new('LM_%s_%s' % (grp, m), rw, rh, alpha=False, float_buffer=True)
                 s.bake_set(objs, img)
                 exr = os.path.join(s.work, 'lm_%s_%s.exr' % (grp, m))
                 s.denoise(img, exr)
                 meta['scale']['%s_%s' % (grp, m)] = s.encode(exr, os.path.join(s.work, 'lm_%s_%s.png' % (grp, m)))
-                print('BAKED %s %s %s %dpx in %.0fs' % (s.key, grp, m, res, time.time() - t), flush=True)
+                print('BAKED %s %s %s %dx%dpx in %.0fs' % (s.key, grp, m, rw, rh, time.time() - t), flush=True)
                 json.dump(meta, open(mp, 'w'), indent=1)
         json.dump(meta, open(mp, 'w'), indent=1)
         if previews:
