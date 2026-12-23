@@ -99,7 +99,7 @@ def build(a):
     R.place('mid_century_lounge_chair.glb', (-X + 0.95, -0.35, 0.0), 60)
     R.box('Rug', -0.9, 0.9, -Y + 0.4, -Y + 1.6, 0, 0.012, 'rug', 0.004, faces=lambda nn: nn.z > -0.5)
     R.sky('l')
-    R.view('overview', 'Overview', (-X * 0.55, -Y + 0.35, 1.6), (X * 0.35, Y * 0.5, 2.2))
+    R.view('overview', 'Overview', (-X + 0.45, -Y + 0.4, 1.65), (X * 0.5, Y * 0.3, 1.75))
     R.view('stairs', 'Staircase', (-X * 0.3, -Y * 0.25, 1.5), (X - sw / 2, Y * 0.2, 1.4))
     R.view('gallery', 'From the gallery', (-X + 0.5, Y - md / 2, zm + 1.6), (X * 0.4, -Y * 0.6, 1.0))
     R.view('window', 'Tall window', (X * 0.25, -Y * 0.35, 1.6), (-X, 0.1, 2.4))
