@@ -13,6 +13,10 @@ WALL_LABEL = {'b': 'Main wall', 'l': 'Left wall', 'r': 'Right wall', 'f': 'Wall 
 WARM = (1.0, 0.74, 0.46)
 
 
+
+# loose furniture and decor that the viewer's "no furniture" button hides (built-ins, fittings and lights stay)
+import re as _re
+FURN_RE = _re.compile(r'^(Sofa|SofaLeg|Pillow|Rug|Mat|OutRug|BedBase|BedPlinth|Headboard$|Mattress|Duvet|Throw|Cushion|TableTop|TableLeg|Board|Canister|CanLid|Kettle|Jar|Plate|Bowl|Utensil|UtHead|UtRail|Bottle|Soap|Tumbler|Brush|Roll|Towel$|Towel2|ToiletRoll|Books|KeyBowl|ScooterCover|SHandle|SMirror|SStand|SWheel|CarCover|Wheel|Chowki|Urli|HangPot|HangRope|RailPot|RailFlowers|HoseReel|HoseCore|Clock|Pic|ArtCanvas|ArtFrame|StairPic|DoorPic)')
 class Room:
     def __init__(s, key, size, W, D, H, args, label=''):
         s.key, s.size, s.W, s.D, s.H, s.label = key, size, W, D, H, label
@@ -670,6 +674,9 @@ class Room:
         """mode: preview_day | preview_night | bake | bake_day | bake_night"""
         arch_res = max(arch_res, s.arch_min)
         s.metric_uvs()
+        # furniture and loose things: the viewer can hide them ("no furniture"), so the room is also baked without them (lm_arche_*)
+        fobjs = [o for o in s.scn.objects if o.type == 'MESH' and (o in s.furn or o in s.nolm or FURN_RE.match(o.name))]
+        for o in fobjs: o['furn'] = 1
         arch = [o for o in s.scn.objects if o.type == 'MESH' and o.get('lm') == 'arch']
         s.unwrap(arch, 0.004); s.unwrap(s.furn, 0.006)
         live_n = s.live_uvs() if s.live_objs else 0
@@ -715,6 +722,17 @@ class Room:
                 s.denoise(img, exr)
                 meta['scale']['%s_%s' % (grp, m)] = s.encode(exr, os.path.join(s.work, 'lm_%s_%s.png' % (grp, m)))
                 print('BAKED %s %s %s %dx%dpx in %.0fs' % (s.key, grp, m, rw, rh, time.time() - t), flush=True)
+                json.dump(meta, open(mp, 'w'), indent=1)
+            if fobjs and arch:                                 # the same light with the furniture taken out
+                t = time.time(); was = [o.hide_render for o in fobjs]
+                for o in fobjs: o.hide_render = True
+                img = bpy.data.images.new('LM_arche_%s' % m, arch_res, arch_res, alpha=False, float_buffer=True)
+                s.bake_set(arch, img)
+                exr = os.path.join(s.work, 'lm_arche_%s.exr' % m)
+                s.denoise(img, exr)
+                meta['scale']['arche_%s' % m] = s.encode(exr, os.path.join(s.work, 'lm_arche_%s.png' % m))
+                for o, w in zip(fobjs, was): o.hide_render = w
+                print('BAKED %s arche %s in %.0fs' % (s.key, m, time.time() - t), flush=True)
                 json.dump(meta, open(mp, 'w'), indent=1)
         json.dump(meta, open(mp, 'w'), indent=1)
         if previews:
