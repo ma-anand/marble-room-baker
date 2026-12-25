@@ -86,6 +86,7 @@ class Room:
             s.mat('book%d' % i, c, 0.7)
         s.mat('art2', (0.70, 0.64, 0.55), 0.8)
         s.mat('marigold', (0.95, 0.42, 0.04), 0.8)
+        s.mat('terracotta', (0.55, 0.26, 0.14), 0.85)
         s.mat('marigold2', (0.98, 0.72, 0.08), 0.8)
         s.mat('leafg', (0.12, 0.32, 0.08), 0.7)
         s.mat('rangoli_r', (0.70, 0.08, 0.12), 0.9)

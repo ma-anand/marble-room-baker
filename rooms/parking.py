@@ -28,6 +28,22 @@ def car(R, x, y, ang=0):
             R.box('Wheel%d%d' % (sx, su), wx - 0.1, wx + 0.1, wy - 0.31, wy + 0.31, 0.0, 0.36, 'black', 0.1, 4)
 
 
+
+def scooter(R, x, y):
+    """a scooter under a cover, length along y"""
+    import bmesh
+    prof = [(-0.85, 0.25), (-0.88, 0.5), (-0.6, 0.72), (-0.1, 0.74), (0.2, 0.55), (0.55, 0.6), (0.7, 1.1), (0.82, 1.12), (0.86, 0.5), (0.8, 0.25), (-0.8, 0.22)]
+    w = 0.62; bm = bmesh.new()
+    f = bm.faces.new([bm.verts.new((x - w / 2, y + u, z)) for u, z in prof])
+    r = bmesh.ops.extrude_face_region(bm, geom=[f])
+    bmesh.ops.translate(bm, vec=(w, 0, 0), verts=[e for e in r['geom'] if isinstance(e, bmesh.types.BMVert)])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.06, segments=3, profile=0.5, affect='EDGES', clamp_overlap=True)
+    ob = R.obj('ScooterCover', bm, 'cover'); R.smooth_sharp(ob, 55)
+    for su in (-1, 1):
+        R.box('SWheel%d' % su, x - 0.05, x + 0.05, y + su * 0.6 - 0.22, y + su * 0.6 + 0.22, 0.0, 0.3, 'black', 0.06, 4)
+
+
 def outside(R, X, Y, reach=5.0, pave=1.5, front=True, right=True):
     """paving, lawn and a compound wall around the open sides"""
     if front:
@@ -71,6 +87,39 @@ def build(a):
     R.place('potted_plant_02.glb', (W * 0.66 - X - 0.45, Y - 0.4, 0), 30, 1.2, lm=False)
     R.place('potted_plant_04.glb', (W * 0.66 - X + 1.45, Y - 0.35, 0), 0, 1.1, lm=False)
     outside(R, X, Y)
+    # ---- scooter, storage cabinet, tap + hose reel, wall lights, hedge and bollard lights outside
+    scooter(R, X * 0.52, Y * 0.42)
+    c0, c1 = -X + 0.25, -X + 1.45
+    R.box('StoreCab', c0, c1, Y - 0.42, Y, 0.1, 1.0, 'white_lam', 0.004)
+    R.box('StorePlinth', c0 + 0.03, c1 - 0.03, Y - 0.38, Y, 0, 0.1, 'black')
+    for i in range(1, 3):
+        gx = c0 + i * (c1 - c0) / 3; R.box('StoreGr%d' % i, gx - 0.002, gx + 0.002, Y - 0.426, Y - 0.42, 0.12, 0.98, 'black')
+    R.place('potted_plant_04.glb', (c0 + 0.25, Y - 0.2, 1.0), 0, 0.9, lm=False)
+    R.place('ceramic_vase_02.glb', (c1 - 0.25, Y - 0.2, 1.0), 0, 0.9)
+    t = R.at('l', 0.62, 0.75, 0.0)                              # front corner, clear of the car
+    R.box('TapPlate', t.x, t.x + 0.02, t.y - 0.05, t.y + 0.05, 0.7, 0.8, 'steel', 0.003)
+    R.box('TapSpout', t.x, t.x + 0.12, t.y - 0.012, t.y + 0.012, 0.73, 0.76, 'steel', 0.004)
+    R.cyl('HoseReel', t.x + 0.24, t.y - 0.3, 0.0, 0.42, 0.18, 'pillow2', 32, 0.02)
+    R.cyl('HoseCore', t.x + 0.24, t.y - 0.3, 0.42, 0.45, 0.06, 'black', 16)
+    dx0 = W * 0.66 - X
+    for k, lx in enumerate((dx0 - 0.25, dx0 + 1.25)):
+        R.box('WLight%d' % k, lx - 0.07, lx + 0.07, Y - 0.08, Y, 2.3, 2.46, 'emit_lamp', 0.01, group='none')
+        R.lamp('L_wlight%d' % k, 'POINT', (lx, Y - 0.15, 2.38), 22, (1.0, 0.74, 0.46), size=0.05)
+    import random
+    rnd = random.Random(5); hed = []
+    x = -X - 0.6
+    while x < X + 4.8:
+        for _ in range(3): hed.append((x + rnd.uniform(-0.1, 0.1), -Y - 4.75 + rnd.uniform(0, 0.25), rnd.uniform(0.25, 0.75), rnd.uniform(0.22, 0.32), 'leafg'))
+        x += 0.35
+    y = -Y - 4.6
+    while y < Y + 0.8:
+        for _ in range(3): hed.append((X + 4.75 - rnd.uniform(0, 0.25), y + rnd.uniform(-0.1, 0.1), rnd.uniform(0.25, 0.75), rnd.uniform(0.22, 0.32), 'leafg'))
+        y += 0.35
+    R.balls('Hedge', hed, seg=10)
+    for k, (bx, by) in enumerate(((-X + 0.6, -Y - 1.6), (0.6, -Y - 1.6), (X + 0.6, -Y - 1.6), (X + 1.6, -Y - 0.2), (X + 1.6, Y * 0.5))):
+        R.cyl('Bollard%d' % k, bx, by, 0.0, 0.55, 0.06, 'metal', 16)
+        R.cyl('BollardGlow%d' % k, bx, by, 0.45, 0.53, 0.062, 'emit_lamp', 16, group='none')
+        R.lamp('L_boll%d' % k, 'POINT', (bx, by, 0.49), 6, (1.0, 0.74, 0.46), size=0.03)
     R.sky('f', turn=35)
     R.extra['bounds'] = [-X + 0.25, -Y - 4.6, X + 4.6, Y - 0.25]
     y0 = ys[0]
