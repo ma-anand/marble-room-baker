@@ -122,7 +122,7 @@ def build(a):
     for k, (bx, by) in enumerate(((-X + 0.6, -Y - 1.6), (0.6, -Y - 1.6), (X + 0.6, -Y - 1.6), (X + 1.6, -Y - 0.2), (X + 1.6, Y * 0.5))):
         R.cyl('Bollard%d' % k, bx, by, 0.0, 0.55, 0.06, 'metal', 16)
         R.cyl('BollardGlow%d' % k, bx, by, 0.45, 0.53, 0.062, 'emit_lamp', 16, group='none')
-        R.lamp('L_boll%d' % k, 'POINT', (bx, by, 0.49), 22, (1.0, 0.74, 0.46), size=0.03)
+        R.lamp('L_boll%d' % k, 'POINT', (bx, by, 0.49), 45, (1.0, 0.74, 0.46), size=0.03)
     R.sky('f', turn=35)
     R.extra['bounds'] = [-X + 0.25, -Y - 4.6, X + 4.6, Y - 0.25]
     y0 = ys[0]
