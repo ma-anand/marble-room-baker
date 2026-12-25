@@ -30,19 +30,22 @@ def car(R, x, y, ang=0):
 
 
 def scooter(R, x, y):
-    """a scooter under a cover, length along y"""
+    """a scooter under a fitted cover (length along y, front towards +y): tall front shield, low footboard, seat hump at the back"""
     import bmesh
-    prof = [(-0.85, 0.25), (-0.88, 0.5), (-0.6, 0.72), (-0.1, 0.74), (0.2, 0.55), (0.55, 0.6), (0.7, 1.1), (0.82, 1.12), (0.86, 0.5), (0.8, 0.25), (-0.8, 0.22)]
-    w = 0.62; bm = bmesh.new()
+    prof = [(-0.84, 0.34), (-0.9, 0.56), (-0.76, 0.8), (-0.18, 0.83), (-0.02, 0.62), (0.04, 0.42), (0.42, 0.42), (0.52, 0.7), (0.62, 1.02), (0.76, 1.06), (0.84, 0.62), (0.8, 0.34)]
+    w = 0.46; bm = bmesh.new()
     f = bm.faces.new([bm.verts.new((x - w / 2, y + u, z)) for u, z in prof])
     r = bmesh.ops.extrude_face_region(bm, geom=[f])
     bmesh.ops.translate(bm, vec=(w, 0, 0), verts=[e for e in r['geom'] if isinstance(e, bmesh.types.BMVert)])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.06, segments=3, profile=0.5, affect='EDGES', clamp_overlap=True)
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.045, segments=3, profile=0.5, affect='EDGES', clamp_overlap=True)
     ob = R.obj('ScooterCover', bm, 'cover'); R.smooth_sharp(ob, 55)
+    R.box('SHandle', x - 0.36, x + 0.36, y + 0.66, y + 0.7, 1.04, 1.075, 'black', 0.012)
+    for sx in (-1, 1): R.box('SMirror%d' % sx, x + sx * 0.3 - 0.04, x + sx * 0.3 + 0.04, y + 0.66, y + 0.69, 1.2, 1.26, 'black', 0.01)
+    for sx in (-1, 1): R.box('SMirrorStem%d' % sx, x + sx * 0.3 - 0.006, x + sx * 0.3 + 0.006, y + 0.67, y + 0.68, 1.07, 1.2, 'black')
     for su in (-1, 1):
-        R.box('SWheel%d' % su, x - 0.05, x + 0.05, y + su * 0.6 - 0.22, y + su * 0.6 + 0.22, 0.0, 0.3, 'black', 0.06, 4)
-
+        R.box('SWheel%d' % su, x - 0.06, x + 0.06, y + su * 0.62 - 0.2, y + su * 0.62 + 0.2, 0.0, 0.4, 'black', 0.07, 5)
+    R.box('SStand', x - 0.2, x + 0.2, y - 0.1, y + 0.1, 0.0, 0.34, 'metal', 0.01)
 
 def outside(R, X, Y, reach=5.0, pave=1.5, front=True, right=True):
     """paving, lawn and a compound wall around the open sides"""
