@@ -65,10 +65,24 @@ def build(a):
         R.place('modern_arm_chair_01.glb', (-X + 0.75, -Y + 0.9, 0.0), 35)
     R.place('potted_plant_02.glb', (-X + 0.45, Y - 0.4, 0.0), 120, 1.1, lm=False)
     R.place('ceramic_vase_01.glb', (bw / 2 + 0.43, Y - 0.2, 0.52), 0, 0.6)
+    # ---- the wall behind you: TV on the wall facing the bed, floating unit under it
+    lo, hi = -X + 0.4, X - 1.45                                # clear of the door
+    half = min(0.9, (hi - lo) / 2); cx = min(max(0.0, lo + half), hi - half)
+    R.boxes('TVUnit', [(cx - half, cx + half, -Y, -Y + 0.38, 0.32, 0.58, 'walnut')])
+    R.box('TVUnitTop', cx - half - 0.01, cx + half + 0.01, -Y, -Y + 0.39, 0.58, 0.6, 'white_lam', 0.003)
+    for i in range(1, 3):
+        x = cx - half + i * 2 * half / 3
+        R.box('TVUGroove%d' % i, x - 0.002, x + 0.002, -Y + 0.38, -Y + 0.383, 0.34, 0.56, 'metal')
+    R.box('TVUnitLED', cx - half + 0.05, cx + half - 0.05, -Y + 0.26, -Y + 0.29, 0.315, 0.32, 'emit_led', group='none')
+    tw = min(1.1, 2 * half - 0.2)
+    R.tv_wall('TV', cx, -Y, -1, tw, 1.0, 1.0 + tw * 0.5625, power=20, day_power=7)
+    R.place('ceramic_vase_03.glb', (cx - half + 0.2, -Y + 0.2, 0.6), 0, 0.8)
+    R.place('potted_plant_04.glb', (cx + half - 0.22, -Y + 0.2, 0.6), 0, 1.1, lm=False)
     R.sky('l')
     R.view('overview', 'Overview', (X - 0.55, -Y + 0.35, 1.5), (-X * 0.35, Y * 0.6, 0.9))
     R.view('headboard', 'Headboard wall', (0.0, -Y + 0.4, 1.45), (0.0, Y, 1.25))
     R.view('wardrobe', 'Wardrobe', (-X + 0.6, -Y * 0.2, 1.4), (X, 0.3, 1.2))
     R.view('window', 'By the window', (X * 0.4, Y * 0.2, 1.35), (-X, -Y * 0.3, 1.0))
+    R.view('back', 'TV wall', (0.4, min(Y - 1.2, 0.4), 1.5), (0.0, -Y, 1.15))
     R.view('floor', 'Floor close-up', (X * 0.6, -Y * 0.5, 0.95), (-X * 0.3, Y * 0.3, 0.0))
     R.finish(a['mode'], a['samples'], a['arch_res'], a['furn_res'])

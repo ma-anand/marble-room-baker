@@ -1,5 +1,6 @@
 # Living room. Sizes: S 4.8 x 4.2, M 6.0 x 5.0, L 7.4 x 6.0 (metres), slab 3.05 m
 import math
+import random
 from d8lib import Room
 
 SIZES = {'S': (4.8, 4.2), 'M': (6.0, 5.0), 'L': (7.4, 6.0)}
@@ -36,8 +37,7 @@ def build(a):
     for i in range(3):
         x = -CW + (i + 1) * 2 * CW / 4
         R.box('Groove_%d' % i, x - .002, x + .002, Y - 0.425, Y - 0.41, 0.25, 0.51, 'metal')
-    R.box('TV', -0.73, 0.73, Y - 0.075, Y - 0.035, 0.98, 1.80, 'tv', .004, faces=lambda n: n.y < 0.5)
-    R.box('TVGlow', -0.68, 0.68, Y - 0.034, Y - 0.031, 1.79, 1.795, 'emit_led', group='none')
+    R.tv_wall('TV', 0.0, Y - 0.03, 1, 1.46, 0.98, 1.80)          # LED strip behind: a warm glow on the stone
     # sofa facing the TV
     sw = 2.4 if W >= 5.5 else 2.0
     SX0, SX1 = -sw / 2, sw / 2
@@ -82,6 +82,42 @@ def build(a):
     R.place('ceramic_vase_04.glb', (-0.2, tcy - 0.12, 0.491 * ts), 0, 0.8)
     R.place('potted_plant_02.glb', (X - 0.55, Y - 0.45, 0.0), 200, 1.25, lm=False)
     R.place('potted_plant_04.glb', (CW - 0.3, Y - 0.24, 0.55), 0, 1.3, lm=False)
+    # ---- the wall behind you: bookshelf, three pictures over the sofa, a floor lamp
+    rnd = random.Random(7)
+    bx1 = X - 0.12; bx0 = bx1 - 0.95; by0, by1 = -Y, -Y + 0.34; bh = 2.1
+    sh = [(bx0, bx0 + 0.025, by0, by1, 0, bh, 'walnut'), (bx1 - 0.025, bx1, by0, by1, 0, bh, 'walnut'),
+          (bx0, bx1, by0, by1, bh - 0.03, bh, 'walnut'), (bx0 + 0.025, bx1 - 0.025, by0 + 0.02, by1, 0, 0.08, 'black'),
+          (bx0 + 0.025, bx1 - 0.025, by0, by0 + 0.012, 0.08, bh - 0.03, 'oak')]
+    levels = [0.08, 0.5, 0.92, 1.34, 1.72]
+    for z in levels[1:]: sh.append((bx0 + 0.025, bx1 - 0.025, by0 + 0.012, by1, z - 0.025, z, 'walnut'))
+    R.boxes('Bookshelf', sh)
+    books = []
+    for li, z in enumerate(levels[:-1]):
+        if li == 2: continue                                   # one shelf for vases
+        x = bx0 + 0.05; stop = bx1 - 0.05 - (0.3 if li % 2 else 0.0)
+        if li % 2 == 0: x += 0.28
+        while x < stop - 0.03:
+            t = rnd.uniform(0.022, 0.045); h = rnd.uniform(0.2, 0.3) if li else rnd.uniform(0.26, 0.34)
+            books.append((x, x + t, by0 + 0.04, by0 + 0.04 + rnd.uniform(0.18, 0.24), z + 0.001, z + h, 'book%d' % rnd.randrange(5)))
+            x += t + 0.003
+    R.boxes('Books', books)
+    R.place('ceramic_vase_02.glb', (bx0 + 0.25, by0 + 0.17, levels[2]), 0, 0.8)
+    R.place('ceramic_vase_04.glb', (bx1 - 0.3, by0 + 0.17, levels[2]), 0, 0.9)
+    R.place('ceramic_vase_03.glb', (bx0 + 0.16, by0 + 0.17, levels[0]), 0, 0.9)
+    R.place('ceramic_vase_01.glb', (bx1 - 0.18, by0 + 0.17, levels[1]), 0, 0.7)
+    R.place('potted_plant_04.glb', (bx1 - 0.25, by0 + 0.17, levels[3]), 0, 1.0, lm=False)
+    lo, hi = -X + 2.4 + 0.15, bx0 - 0.18                       # between the door and the bookshelf
+    pg = 0.08; n = 3 if (hi - lo - 2 * pg) / 3 >= 0.4 else 2
+    pw = min(0.52, (hi - lo - (n - 1) * pg) / n); px0 = (lo + hi) / 2 - (n * pw + (n - 1) * pg) / 2
+    for i in range(n):
+        x0 = px0 + i * (pw + pg)
+        R.box('PicFrame%d' % i, x0, x0 + pw, -Y, -Y + 0.03, 1.3, 2.02, 'metal', .002, faces=lambda n: n.y > -0.5)
+        R.box('Pic%d' % i, x0 + 0.04, x0 + pw - 0.04, -Y + 0.03, -Y + 0.032, 1.34, 1.98, 'art2', 0, faces=lambda n: n.y > 0.5)
+    lx, ly = -X + 0.4, -Y + 0.34                               # floor lamp, lit in the evening
+    R.cyl('FLampFoot', lx, ly, 0.0, 0.025, 0.16, 'metal', 32)
+    R.cyl('FLampPole', lx, ly, 0.025, 1.42, 0.012, 'brass', 12)
+    R.cyl('FLampShade', lx, ly, 1.36, 1.62, 0.21, 'emit_lamp', 40, r2=0.16, group='none')
+    R.lamp('L_flamp', 'POINT', (lx, ly, 1.5), 30, (1.0, 0.72, 0.45), size=0.1)
     R.sky('l')
     # camera views (blender coords)
     R.view('overview', 'Overview', (X - 0.65, -Y + 0.25, 1.45), (-X * 0.3, Y * 0.56, 1.05))
@@ -89,4 +125,6 @@ def build(a):
     R.view('window', 'By the window', (X * 0.52, Y * 0.7, 1.35), (-X, -Y * 0.36, 0.95))
     R.view('floor', 'Floor close-up', (X * 0.65, -Y * 0.46, 0.95), (-X * 0.33, Y * 0.6, 0.0))
     R.view('console', 'Console', (0.85, Y - 1.75, 1.05), (0.0, Y - 0.1, 0.62))
+    R.view('back', 'Wall behind you', (0.6, Y - 1.0, 1.5), (-0.3, -Y, 1.25))
+    R.view('tv', 'TV close-up', (0.55, Y - 1.45, 1.35), (0.0, Y, 1.35))
     R.finish(a['mode'], a['samples'], a['arch_res'], a['furn_res'])

@@ -24,6 +24,7 @@ class Room:
         s.walls = {}
         s.live, s.live_objs, s.extra = [], [], {}
         s.arch_min = 0
+        s.day_keep, s.day_only = [], []      # lamps lit in both bakes / only in the daytime bake
         s.base_materials()
 
     # ------------------------------------------------------------ materials
@@ -48,10 +49,10 @@ class Room:
         s.M[name] = m
         return m
 
-    def emitter(s, name, col, strength):
-        """emissive material, dark by day, glowing in the evening bake"""
+    def emitter(s, name, col, strength, day=0.0):
+        """emissive material, glowing in the evening bake (and at `day` strength in the daytime bake)"""
         s.mat(name, (0.85, 0.85, 0.85), 0.5)
-        s.emit[name] = (col, strength)
+        s.emit[name] = (col, strength, day)
         return name
 
     def base_materials(s):
@@ -80,6 +81,10 @@ class Room:
         s.emitter('emit_spot', (1.0, 0.85, 0.7), 30)
         s.emitter('emit_lamp', (1.0, 0.78, 0.5), 12)
         s.emitter('emit_win', (1.0, 0.74, 0.45), 3)
+        s.emitter('emit_tvbl', (1.0, 0.64, 0.34), 55, day=22)     # LED strip behind a wall TV
+        for i, c in enumerate(((0.42, 0.10, 0.08), (0.10, 0.20, 0.30), (0.78, 0.70, 0.55), (0.16, 0.26, 0.18), (0.80, 0.78, 0.74))):
+            s.mat('book%d' % i, c, 0.7)
+        s.mat('art2', (0.70, 0.64, 0.55), 0.8)
         s.mat('gold', (1.0, 0.76, 0.33), 0.25, metal=1.0)
         s.mat('brass', (0.72, 0.52, 0.2), 0.35, metal=1.0)
         s.mat('red_cloth', (0.42, 0.05, 0.05), 0.9)
@@ -118,6 +123,33 @@ class Room:
             R = Euler(rot).to_matrix().to_4x4()
             bmesh.ops.transform(bm, matrix=Matrix.Translation(c) @ R @ Matrix.Translation(-c), verts=bm.verts)
         return s.obj(name, bm, m, group)
+
+    def boxes(s, name, items, group='arch'):
+        """many plain boxes in one object: items = [(x0, x1, y0, y1, z0, z1, material)]"""
+        mats = sorted({it[6] for it in items}); bm = bmesh.new()
+        for x0, x1, y0, y1, z0, z1, m in items:
+            g = bmesh.ops.create_cube(bm, size=1.0)
+            for v in g['verts']:
+                v.co = Vector(((x0 + x1) / 2 + v.co.x * (x1 - x0), (y0 + y1) / 2 + v.co.y * (y1 - y0), (z0 + z1) / 2 + v.co.z * (z1 - z0)))
+            fs = {f for v in g['verts'] for f in v.link_faces}
+            for f in fs: f.material_index = mats.index(m)
+        return s.obj(name, bm, mats, group)
+
+    def tv_wall(s, name, cx, wall_y, sg, w, z0, z1, gap=0.05, power=26, day_power=9):
+        """a wall-mounted TV with an LED strip behind it that throws a soft glow on the wall.
+        wall_y: the wall face, sg: +1 if the wall is at +y (TV faces -y), -1 if at -y"""
+        yb = wall_y - sg * gap; yf = yb - sg * 0.035
+        s.box(name, cx - w / 2, cx + w / 2, min(yb, yf), max(yb, yf), z0, z1, 'tv', .004)
+        s.box(name + 'Bracket', cx - 0.2, cx + 0.2, min(wall_y, yb), max(wall_y, yb), (z0 + z1) / 2 - 0.15, (z0 + z1) / 2 + 0.15, 'black', group='none')
+        i, t = 0.05, 0.012                                       # LED strip: a ring on the back of the TV
+        y0, y1 = sorted((yb, yb + sg * 0.004))
+        s.boxes(name + 'LED', [(cx - w / 2 + i, cx + w / 2 - i, y0, y1, z1 - i - t, z1 - i, 'emit_tvbl'),
+                               (cx - w / 2 + i, cx + w / 2 - i, y0, y1, z0 + i, z0 + i + t, 'emit_tvbl'),
+                               (cx - w / 2 + i, cx - w / 2 + i + t, y0, y1, z0 + i, z1 - i, 'emit_tvbl'),
+                               (cx + w / 2 - i - t, cx + w / 2 - i, y0, y1, z0 + i, z1 - i, 'emit_tvbl')], group='none')
+        loc = (cx, yb + sg * 0.006, (z0 + z1) / 2); d = (0, sg, 0)
+        s.lamp(name + '_bl', 'AREA', loc, power, (1.0, 0.66, 0.38), d, size=w * 0.85, size_y=(z1 - z0) * 0.8)
+        s.day_only.append(s.lamp(name + '_bl_day', 'AREA', loc, day_power, (1.0, 0.66, 0.38), d, size=w * 0.85, size_y=(z1 - z0) * 0.8))
 
     def cyl(s, name, x, y, z0, z1, r, m, seg=32, bevel=0.0, group='arch', r2=None):
         bm = bmesh.new()
@@ -412,11 +444,13 @@ class Room:
         d = Vector((aim[0], aim[1], -1)).normalized()
         s.lamp('L_spot%d' % i, 'SPOT', (x, y, z - 0.02), power, (1.0, 0.80, 0.60), d, 0.025, cone)
 
-    def lamp(s, name, kind, loc, energy, col, direction=None, size=0.05, cone=50, blend=0.75):
+    def lamp(s, name, kind, loc, energy, col, direction=None, size=0.05, cone=50, blend=0.75, size_y=None):
         ld = bpy.data.lights.new(name, kind); ld.energy = energy; ld.color = col
         if kind in ('POINT', 'SPOT'): ld.shadow_soft_size = size
         if kind == 'SPOT': ld.spot_size = math.radians(cone); ld.spot_blend = blend
-        if kind == 'AREA': ld.size = size
+        if kind == 'AREA':
+            ld.size = size
+            if size_y: ld.shape = 'RECTANGLE'; ld.size_y = size_y
         ob = bpy.data.objects.new(name, ld); ob.location = loc
         if direction is not None: ob.rotation_euler = Vector(direction).to_track_quat('-Z', 'Y').to_euler()
         s.scn.collection.objects.link(ob); s.lamps.append(ob)
@@ -547,12 +581,13 @@ class Room:
     def set_mode(s, m):
         day = m == 'day'
         s.wn.links.new((s.env if day else s.night_rgb).outputs[0], s.bg.inputs[0]); s.bg.inputs[1].default_value = 1.0
-        for o in s.lamps: o.hide_render = day and o not in s.day_lamps
+        for o in s.lamps:
+            o.hide_render = (day and o not in s.day_lamps and o not in s.day_keep and o not in s.day_only) or (not day and o in s.day_only)
         s.sun.hide_render = not day
-        for name, (col, st) in s.emit.items():
+        for name, (col, st, dst) in s.emit.items():
             p = s.M[name].node_tree.nodes['Principled BSDF']
             on = (not day) or name in getattr(s, 'day_emit', ())
-            p.inputs['Emission Color'].default_value = (*col, 1); p.inputs['Emission Strength'].default_value = st if on else 0
+            p.inputs['Emission Color'].default_value = (*col, 1); p.inputs['Emission Strength'].default_value = st if on else dst
 
     # ------------------------------------------------------------ render / bake
     def cycles(s, samples):
@@ -569,7 +604,7 @@ class Room:
         s.scn.collection.objects.link(cam); s.scn.camera = cam
         cam.location = v['p']; cam.rotation_euler = (Vector(v['t']) - Vector(v['p'])).to_track_quat('-Z', 'Y').to_euler()
         s.scn.render.resolution_x, s.scn.render.resolution_y = (640, 360) if small else (960, 540)
-        s.scn.render.filepath = os.path.join(s.work, 'preview_%s.png' % m); s.scn.render.image_settings.file_format = 'PNG'
+        s.scn.render.filepath = os.path.join(s.work, 'preview_%s%s.png' % (m, '_' + view if view else '')); s.scn.render.image_settings.file_format = 'PNG'
         s.scn.view_settings.exposure = 0.8 if m == 'day' else 1.0
         bpy.ops.render.render(write_still=True)
 
@@ -631,7 +666,9 @@ class Room:
             e['area'] = round(a, 3)
         s.cycles(samples)
         if mode.startswith('preview'):
-            s.preview(mode.split('_')[1]); return
+            for m in (('day', 'night') if mode == 'preview_both' else (mode.split('_')[1],)):
+                for k in s.views: s.preview(m, k, small=True)
+            print('DONE', s.key, s.size, flush=True); return
         previews = mode == 'all'
         if previews: mode = 'bake'
         bpy.ops.object.select_all(action='DESELECT')
