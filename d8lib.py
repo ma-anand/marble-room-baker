@@ -677,6 +677,11 @@ class Room:
         # furniture and loose things: the viewer can hide them ("no furniture"), so the room is also baked without them (lm_arche_*)
         fobjs = [o for o in s.scn.objects if o.type == 'MESH' and (o in s.furn or o in s.nolm or FURN_RE.match(o.name))]
         for o in fobjs: o['furn'] = 1
+        # lamp shades and glowing lamp bodies must not hide their own lamp: the light gets out and falls on the floor, grass and walls
+        for o in s.scn.objects:
+            if o.type == 'MESH' and any(sl.material and sl.material.name == 'emit_lamp' for sl in o.material_slots): o.visible_shadow = False
+        if s.key in ('parking', 'house', 'balcony'):           # outdoors at night: a little moonlight, not black
+            s.night_rgb.outputs[0].default_value = (0.035, 0.05, 0.09, 1)
         arch = [o for o in s.scn.objects if o.type == 'MESH' and o.get('lm') == 'arch']
         s.unwrap(arch, 0.004); s.unwrap(s.furn, 0.006)
         live_n = s.live_uvs() if s.live_objs else 0
