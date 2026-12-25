@@ -10,6 +10,7 @@ on:
       samples: {description: 'samples per pixel', default: '64'}
       arch:    {description: 'room lightmap size', default: '2048'}
       furn:    {description: 'furniture lightmap size', default: '1024'}
+      split:   {description: 'yes = day and evening as separate jobs (twice as many machines, about half the time)', default: 'no'}
 
 jobs:
   plan:
@@ -23,7 +24,8 @@ jobs:
           import json
           r = [x.strip() for x in "${{ inputs.rooms }}".split(',') if x.strip()]
           s = [x.strip() for x in "${{ inputs.sizes }}".split(',') if x.strip()]
-          print('matrix=' + json.dumps({'include': [{'room': a, 'size': b} for a in r for b in s]}))
+          parts = [('-day', '_day'), ('-night', '_night')] if "${{ inputs.split }}" == 'yes' else [('', '')]
+          print('matrix=' + json.dumps({'include': [{'room': a, 'size': b, 'tag': t, 'half': h} for a in r for b in s for t, h in parts]}))
           PY
 
   bake:
@@ -33,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
-    name: ${{ matrix.room }}-${{ matrix.size }}
+    name: ${{ matrix.room }}-${{ matrix.size }}${{ matrix.tag }}
     steps:
       - uses: actions/checkout@v4
       - name: Cache Blender
@@ -52,14 +54,14 @@ jobs:
       - name: Bake ${{ matrix.room }} ${{ matrix.size }}
         run: |
           nproc
-          ~/blender/blender -b --factory-startup -t 0 --python run.py -- ${{ matrix.room }} ${{ matrix.size }} ${{ inputs.mode }} \
-            out/${{ matrix.room }}-${{ matrix.size }} models/sky.hdr models ${{ inputs.samples }} ${{ inputs.arch }} ${{ inputs.furn }} 2>&1 \
+          ~/blender/blender -b --factory-startup -t 0 --python run.py -- ${{ matrix.room }} ${{ matrix.size }} ${{ inputs.mode }}${{ matrix.half }} \
+            out/${{ matrix.room }}-${{ matrix.size }}${{ matrix.tag }} models/sky.hdr models ${{ inputs.samples }} ${{ inputs.arch }} ${{ inputs.furn }} 2>&1 \
             | tee bake.log | grep -E "BAKED|DONE|GLB|Error|Traceback|File \"|Saved:" || true
           grep -q DONE bake.log || grep -q "Saved:" bake.log || (tail -40 bake.log; exit 1)
           rm -f out/*/*.exr out/*/sky_nosun.hdr
-          cp bake.log out/${{ matrix.room }}-${{ matrix.size }}/
+          cp bake.log out/${{ matrix.room }}-${{ matrix.size }}${{ matrix.tag }}/
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.room }}-${{ matrix.size }}
+          name: ${{ matrix.room }}-${{ matrix.size }}${{ matrix.tag }}
           path: out/
           retention-days: 30

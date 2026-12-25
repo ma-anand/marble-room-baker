@@ -704,8 +704,8 @@ class Room:
             for m in (('day', 'night') if mode == 'preview_both' else (mode.split('_')[1],)):
                 for k in s.views: s.preview(m, k, small=True)
             print('DONE', s.key, s.size, flush=True); return
-        previews = mode == 'all'
-        if previews: mode = 'bake'
+        previews = mode.startswith('all')                 # all, all_day, all_night: bake (one half or both) + small previews
+        if previews: mode = mode.replace('all', 'bake')
         bpy.ops.object.select_all(action='DESELECT')
         for o in s.live_objs: o.hide_set(True)          # the viewer builds these itself
         bpy.ops.export_scene.gltf(filepath=os.path.join(s.work, 'room.glb'), export_format='GLB', export_apply=True, export_texcoords=True,
@@ -754,6 +754,7 @@ class Room:
         if previews:
             s.scn.cycles.samples = 24
             for m in ('day', 'night'):
+                if only and m != only: continue
                 s.preview(m, None, small=True)
         print('DONE', s.key, s.size, flush=True)
 
