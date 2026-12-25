@@ -682,6 +682,10 @@ class Room:
             if o.type == 'MESH' and any(sl.material and sl.material.name == 'emit_lamp' for sl in o.material_slots): o.visible_shadow = False
         if s.key in ('parking', 'house', 'balcony'):           # outdoors at night: a little moonlight, not black
             s.night_rgb.outputs[0].default_value = (0.035, 0.05, 0.09, 1)
+        # the viewer puts its own basin and tap (catalogue models) in their place: bake without them, so the vanity top has no dark patch
+        if s.key == 'bathroom':
+            for o in s.scn.objects:
+                if o.type == 'MESH' and o.name in ('Basin', 'Tap', 'Spout'): o['lm'] = 'none'; o.hide_render = True
         arch = [o for o in s.scn.objects if o.type == 'MESH' and o.get('lm') == 'arch']
         s.unwrap(arch, 0.004); s.unwrap(s.furn, 0.006)
         live_n = s.live_uvs() if s.live_objs else 0
