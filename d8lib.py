@@ -16,6 +16,7 @@ WARM = (1.0, 0.74, 0.46)
 
 # loose furniture and decor that the viewer's "no furniture" button hides (built-ins, fittings and lights stay)
 import re as _re
+KIT_RE = _re.compile(r'^(Base[BL]|Plinth[BL]|GrB|GrL|DrawerLineB|Top[BL]|Sink|Tap$|Spout|Splash|Hob|Burner|Hood|Duct|WallCab|WallLED|WCg|Canister|CanLid|Kettle|UtRail|Utensil|UtHead|Board|Ctr)')
 FURN_RE = _re.compile(r'^(Sofa|SofaLeg|Pillow|Rug|Mat|OutRug|BedBase|BedPlinth|Headboard$|Mattress|Duvet|Throw|Cushion|TableTop|TableLeg|Board|Canister|CanLid|Kettle|Jar|Plate|Bowl|Utensil|UtHead|UtRail|Bottle|Soap|Tumbler|Brush|Roll|Towel$|Towel2|ToiletRoll|Books|KeyBowl|ScooterCover|SHandle|SMirror|SStand|SWheel|CarCover|Wheel|Chowki|Urli|HangPot|HangRope|RailPot|RailFlowers|HoseReel|HoseCore|Clock|Pic|ArtCanvas|ArtFrame|StairPic|DoorPic)')
 class Room:
     def __init__(s, key, size, W, D, H, args, label=''):
@@ -734,7 +735,9 @@ class Room:
                 json.dump(meta, open(mp, 'w'), indent=1)
             # the same light with things taken out: furniture (empty room), and in the bathroom the vanity unit (wall-hung or pedestal basin)
             vobjs = [o for o in s.scn.objects if o.type == 'MESH' and s.key == 'bathroom' and o.name in ('VanityBody', 'VanityGroove', 'VanityTop', 'VanityLED')]
-            for tag, gone in (('arche', fobjs), ('archv', vobjs)):
+            # kitchen: the platform, cabinets, chimney and counter things taken out (the viewer builds other kitchen designs live)
+            kobjs = [o for o in s.scn.objects if o.type == 'MESH' and s.key == 'kitchen' and KIT_RE.match(o.name)]
+            for tag, gone in (('arche', fobjs), ('archv', vobjs), ('archk', kobjs)):
                 if not (gone and arch): continue
                 t = time.time(); was = [o.hide_render for o in gone]
                 for o in gone: o.hide_render = True

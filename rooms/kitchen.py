@@ -81,9 +81,9 @@ def build(a):
     R.box('LoftAbove', X - 0.9, X, Y - 0.72, Y, 2.02, 2.5, 's_shutter', 0.003, faces=lambda n: n.y < 0.5)
     R.add_to_surface(bpy_last('LoftAbove'), 'shutter')
     # ---- props
-    R.place('ceramic_vase_03.glb', (-X + 0.3, Y - 0.3, CT), 0, 0.8)
-    R.place('wicker_basket_01.glb', (xh + 0.75, Y - 0.32, CT), 0, 0.8)
-    R.place('potted_plant_04.glb', (-X + 0.3, sy1 + 0.25, CT), 0, 1.0, lm=False)
+    R.place('ceramic_vase_03.glb', (-X + 0.3, Y - 0.3, CT), 0, 0.8, name='CtrVase')
+    R.place('wicker_basket_01.glb', (xh + 0.75, Y - 0.32, CT), 0, 0.8, name='CtrBasket')
+    R.place('potted_plant_04.glb', (-X + 0.3, sy1 + 0.25, CT), 0, 1.0, lm=False, name='CtrPlant')
     R.box('Board', -X + 0.12, -X + 0.42, ys - 0.75, ys - 0.45, CT, CT + 0.02, 'oak', 0.006)
     if a['size'] != 'S':
         tx, ty = -0.1 if a['size'] == 'M' else 0.1, -Y * 0.25
