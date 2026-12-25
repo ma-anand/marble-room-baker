@@ -56,6 +56,23 @@ def build(a):
     R.place('ceramic_vase_01.glb', (-X + 0.3, vy0 + 0.12, 0.83), 0, 0.55)
     R.place('potted_plant_04.glb', (-X + 0.22, vy1 - 0.16, 0.88), 0, 0.9, lm=False)
     R.box('Mat', -X + 0.55, -X + 1.15, vc - 0.3, vc + 0.3, 0.0, 0.01, 'rug', 0.003, faces=lambda n: n.z > -0.5)
+    # ---- everyday things: bottles in the shower, soap + toothbrush cup, towel shelf over the WC, roll holder
+    for i, (dy, h, m) in enumerate(((-0.05, 0.2, 'ceramic'), (0.03, 0.16, 'book1'), (0.1, 0.13, 'steel'))):
+        R.cyl('Bottle%d' % i, X - 0.1, Y - 0.47 + dy, 1.37, 1.37 + h, 0.028, m, 16, 0.006)
+        R.cyl('BottleCap%d' % i, X - 0.1, Y - 0.47 + dy, 1.37 + h, 1.39 + h, 0.012, 'black', 12)
+    R.cyl('Soap', -X + 0.42, vy1 - 0.08, 0.83, 1.0, 0.035, 'ceramic', 20, 0.006)
+    R.cyl('SoapPump', -X + 0.42, vy1 - 0.08, 1.0, 1.04, 0.01, 'steel', 10)
+    R.cyl('Tumbler', -X + 0.42, vy0 + 0.1, 0.83, 0.93, 0.035, 'glass', 20)
+    for i in range(2):
+        R.cyl('Brush%d' % i, -X + 0.42 + (i - 0.5) * 0.02, vy0 + 0.1, 0.84, 1.03, 0.005, 'book%d' % (i * 3), 8)
+    R.box('TowelShelf', wx - 0.34, wx + 0.34, Y - 0.2, Y, 1.45, 1.48, 'walnut', 0.004)
+    for i in range(3):
+        tx = wx - 0.22 + i * 0.13
+        R.box('Roll%d' % i, tx - 0.055, tx + 0.055, Y - 0.19, Y - 0.02, 1.48, 1.59, 'fabric_white' if i != 1 else 'pillow2', 0.05, 4)
+    R.place('ceramic_vase_03.glb', (wx + 0.25, Y - 0.1, 1.48), 0, 0.55)
+    rx = wx + 0.34
+    R.box('RollArm', rx - 0.06, rx + 0.06, Y - 0.1, Y, 0.68, 0.7, 'steel', 0.004)
+    R.box('ToiletRoll', rx - 0.055, rx + 0.055, Y - 0.16, Y - 0.04, 0.58, 0.69, 'fabric_white', 0.05, 4)
     R.sky('b', turn=30)
     R.spots_on_by_day()
     R.view('overview', 'Overview', (X - 0.3, -Y + 0.25, 1.55), (-X * 0.45, Y * 0.55, 0.95))

@@ -99,11 +99,66 @@ def build(a):
         R.cyl('Pendant', tx, ty, 1.58, 1.78, 0.2, 'metal', 40, r2=0.05)
         R.cyl('PendantGlow', tx, ty, 1.579, 1.582, 0.19, 'emit_lamp', 40, group='none')
         R.lamp('L_pendant', 'POINT', (tx, ty, 1.53), 30, (1.0, 0.75, 0.48), size=0.08)
+    # ---- lived-in counter: canisters, kettle, a rail with ladles
+    for i, (m, r, h) in enumerate((('steel', 0.055, 0.2), ('ceramic', 0.05, 0.16), ('steel', 0.045, 0.13))):
+        cx = -X + CD + 0.08 + i * 0.13
+        R.cyl('Canister%d' % i, cx, Y - 0.13, CT, CT + h, r, m, 24, 0.004)
+        R.cyl('CanLid%d' % i, cx, Y - 0.13, CT + h, CT + h + 0.02, r * 0.9, 'walnut', 24)
+    kx = xh - 0.62
+    if kx > -X + CD + 0.45:
+        R.cyl('Kettle', kx, Y - 0.3, CT, CT + 0.19, 0.085, 'steel', 32, 0.01, r2=0.07)
+        R.cyl('KettleLid', kx, Y - 0.3, CT + 0.19, CT + 0.21, 0.04, 'black', 16)
+        R.box('KettleHandle', kx - 0.012, kx + 0.012, Y - 0.24, Y - 0.2, CT + 0.06, CT + 0.2, 'black', 0.008)
+    r0, r1 = -X + CD + 0.05, xh - 0.5
+    if r1 - r0 > 0.45:
+        R.box('UtRail', r0, r1, Y - 0.03, Y - 0.016, 1.3, 1.315, 'steel', 0.004)
+        for i in range(4):
+            ux = r0 + 0.08 + i * (r1 - r0 - 0.16) / 3
+            R.cyl('Utensil%d' % i, ux, Y - 0.025, 1.0 + 0.03 * (i % 2), 1.3, 0.006, 'steel', 8)
+            R.cyl('UtHead%d' % i, ux, Y - 0.025, 0.97 + 0.03 * (i % 2), 1.02 + 0.03 * (i % 2), 0.03 + 0.008 * (i % 3), 'steel', 16)
+    # ---- the wall behind you: crockery unit (cabinet + glass display with plates), spice shelf, clock
+    ux0, ux1 = -X + 0.04, min(-X + 0.98, X - 1.45)
+    if ux1 - ux0 > 0.6:
+        cu = R.box('CrockBase', ux0, ux1, -Y, -Y + 0.42, 0.1, 0.86, 's_shutter', 0.003, faces=lambda n: n.y > -0.5)
+        R.add_to_surface(cu, 'shutter')
+        R.box('CrockPlinth', ux0, ux1, -Y, -Y + 0.38, 0, 0.1, 'black', faces=lambda n: n.y > -0.5)
+        R.box('CrockTop', ux0 - 0.01, ux1 + 0.01, -Y, -Y + 0.44, 0.86, 0.89, 'oak', 0.003)
+        mid = (ux0 + ux1) / 2
+        R.box('CrockGroove', mid - 0.002, mid + 0.002, -Y + 0.42, -Y + 0.426, 0.12, 0.84, 'black')
+        d0, d1 = 1.2, 2.2
+        R.boxes('CrockCase', [(ux0, ux0 + 0.02, -Y, -Y + 0.32, d0, d1, 'walnut'), (ux1 - 0.02, ux1, -Y, -Y + 0.32, d0, d1, 'walnut'),
+                              (ux0, ux1, -Y, -Y + 0.32, d1 - 0.02, d1, 'walnut'), (ux0, ux1, -Y, -Y + 0.32, d0, d0 + 0.02, 'walnut'),
+                              (ux0 + 0.02, ux1 - 0.02, -Y, -Y + 0.32, 1.7, 1.715, 'walnut')])
+        for zi, z in enumerate((d0 + 0.02, 1.715)):                # plates standing at the back, a stack in front
+            n = max(2, int((ux1 - ux0 - 0.08) / 0.22))
+            for i in range(n):
+                px = ux0 + 0.06 + (i + 0.5) * (ux1 - ux0 - 0.12) / n
+                R.disc('Plate%d_%d' % (zi, i), (px, -Y + 0.06, z + 0.115), (0, 1, 0), 0.105, 'ceramic', 0.014, 40)
+            if zi == 0:
+                R.cyl('PlateStack', ux0 + 0.2, -Y + 0.21, z, z + 0.06, 0.1, 'ceramic', 40)
+        for i in range(3):
+            cx = ux0 + 0.15 + i * (ux1 - ux0 - 0.3) / 2
+            R.cyl('Bowl%d' % i, cx, -Y + 0.22, 1.727, 1.8, 0.07, 'ceramic', 24, r2=0.05)
+        R.box('CrockGlass', ux0 + 0.02, ux1 - 0.02, -Y + 0.32, -Y + 0.325, d0 + 0.02, d1 - 0.02, 'glass', group='none')
+        R.box('CrockLED', ux0 + 0.04, ux1 - 0.04, -Y + 0.26, -Y + 0.28, d1 - 0.025, d1 - 0.02, 'emit_led', group='none')
+        sx0_ = ux1 + 0.12; sx1_ = min(sx0_ + 0.7, X - 1.4)
+        if sx1_ - sx0_ > 0.35:
+            R.box('SpiceShelf', sx0_, sx1_, -Y, -Y + 0.16, 1.4, 1.43, 'oak', 0.003)
+            jars = []
+            n = int((sx1_ - sx0_ - 0.04) / 0.075)
+            for i in range(n):
+                jx = sx0_ + 0.04 + i * 0.075
+                R.cyl('Jar%d' % i, jx, -Y + 0.08, 1.43, 1.53, 0.028, 'glass' if i % 2 else 'ceramic', 16)
+                R.cyl('JarLid%d' % i, jx, -Y + 0.08, 1.53, 1.55, 0.029, 'black', 16)
+            R.disc('Clock', (0.5 * (sx0_ + sx1_), -Y + 0.012, 1.9), (0, 1, 0), 0.16, 'white_lam', 0.02)
+            R.box('ClockHandH', 0.5 * (sx0_ + sx1_) - 0.004, 0.5 * (sx0_ + sx1_) + 0.004, -Y + 0.023, -Y + 0.026, 1.9, 1.98, 'black')
+            R.box('ClockHandM', 0.5 * (sx0_ + sx1_), 0.5 * (sx0_ + sx1_) + 0.11, -Y + 0.026, -Y + 0.029, 1.897, 1.903, 'black')
     R.sky('l')
     R.spots_on_by_day()
     R.view('overview', 'Overview', (X - 0.4, -Y + 0.3, 1.6), (-X * 0.45, Y * 0.5, 0.95))
     R.view('platform', 'Platform', (X * 0.1, -Y * 0.25, 1.55), (-X * 0.4, Y, 1.0))
     R.view('sink', 'Sink & window', (X * 0.45, ys, 1.5), (-X, ys, 1.1))
+    R.view('back', 'Crockery unit', (X * 0.2, Y * 0.2, 1.5), (-X * 0.45, -Y, 1.3))
     R.view('floor', 'Floor close-up', (X * 0.55, -Y * 0.55, 1.05), (-X * 0.3, Y * 0.3, 0.0))
     R.finish(a['mode'], a['samples'], a['arch_res'], a['furn_res'])
 
