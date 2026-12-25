@@ -688,7 +688,8 @@ class Room:
             for o in s.scn.objects:
                 if o.type == 'MESH' and o.name in ('Basin', 'Tap', 'Spout'): o['lm'] = 'none'; o.hide_render = True
         arch = [o for o in s.scn.objects if o.type == 'MESH' and o.get('lm') == 'arch']
-        s.unwrap(arch, 0.004); s.unwrap(s.furn, 0.006)
+        far = [o for o in s.scn.objects if o.type == 'MESH' and o.get('lm') == 'far']      # the street around an outdoor scene: its own light set
+        s.unwrap(arch, 0.004); s.unwrap(s.furn, 0.006); s.unwrap(far, 0.004)
         live_n = s.live_uvs() if s.live_objs else 0
         # surface areas (m2) for quantities
         for e in s.surf:
@@ -722,7 +723,7 @@ class Room:
         for m in ('day', 'night'):
             if only and m != only: continue
             s.set_mode(m)
-            for grp, objs, res in (('arch', arch, arch_res), ('furn', s.furn, furn_res), ('live', s.live_objs, (min(4096, max(512, 64 * live_n)), 512))):
+            for grp, objs, res in (('arch', arch, arch_res), ('furn', s.furn, furn_res), ('live', s.live_objs, (min(4096, max(512, 64 * live_n)), 512)), ('far', far, min(arch_res, 2048))):
                 if not objs: continue
                 t = time.time()
                 rw, rh = res if isinstance(res, tuple) else (res, res)

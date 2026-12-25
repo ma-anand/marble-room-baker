@@ -15,7 +15,7 @@ def build(a):
     PW, PD, SB = PLOTS[a['size']]
     yl_min, yl_max = ROAD0, PD + 0.23
     cy = (yl_min + yl_max) / 2
-    W, D, H = PW + 16.0, yl_max - yl_min, 9.0
+    W, D, H = PW + 30.0, yl_max - yl_min, 9.0
     R = Room('house', a['size'], W, D, H, a, 'Full house')
     R.arch_min = 4096
     Y = lambda yl: yl - cy                              # local y (0 = compound wall) -> scene y
@@ -167,20 +167,104 @@ def build(a):
     R.place('potted_plant_04.glb', (pz0 + 0.35, yH - 0.4, zP), 0, 1.3, lm=False)
     R.place('potted_plant_02.glb', (pz1 - 0.4, yH - 0.45, zF + 0.01), 60, 1.0, lm=False)
 
+    # ---------------------------------------------------------------- roof: parapet all round, stair room, water tank
+    yB = yH + HD
+    R.boxes('ParapetRing', [(hx0, hx0 + 0.2, yH + 0.23, yB, zR, zR + 0.9, 'paint'), (hx1 - 0.2, hx1, yH + 0.23, yB, zR, zR + 0.9, 'paint'),
+                            (hx0, hx1, yB - 0.2, yB, zR, zR + 0.9, 'paint')])
+    mx0, mx1, my0, my1 = hx1 - 3.3, hx1 - 0.5, yB - 3.8, yB - 0.5
+    R.box('Mumty', mx0, mx1, my0, my1, zR, zR + 2.7, 'paint', 0.004)
+    R.box('MumtySlab', mx0 - 0.25, mx1 + 0.25, my0 - 0.35, my1 + 0.25, zR + 2.7, zR + 2.84, 'paint', 0.006)
+    R.box('MumtyDoor', mx0 + 0.5, mx0 + 1.4, my0 - 0.04, my0, zR + 0.02, zR + 2.15, 'walnut', 0.004)
+    R.cyl('Tank', (mx0 + mx1) / 2 + 0.3, (my0 + my1) / 2 + 0.3, zR + 2.84, zR + 3.95, 0.6, 'black', 40, 0.02)
+    R.cyl('TankLid', (mx0 + mx1) / 2 + 0.3, (my0 + my1) / 2 + 0.3, zR + 3.95, zR + 4.05, 0.22, 'black', 24)
+    R.box('CompB', -PW / 2 - 0.23, PW / 2 + 0.23, Y(PD), Y(PD + 0.23), 0.0, 1.5, 's_ecomp', 0.004, faces=lambda n: n.z < 0.5)
+    R.add_to_surface(R.scn.objects['CompB'], 'ecomp')
+    # ---------------------------------------------------------------- the street: neighbours on both sides and behind
+    # (their own light set, lm_far, so our house keeps its sharp light)
+    R.mat('nb_frame', (0.05, 0.05, 0.05), 0.4); R.mat('nb_glass', (0.05, 0.065, 0.08), 0.08); R.mat('nb_kerb', (0.5, 0.49, 0.46), 0.85)
+    R.mat('nb_pave', (0.42, 0.41, 0.39), 0.9); R.mat('nb_tank', (0.06, 0.06, 0.06), 0.5); R.mat('nb_gate', (0.08, 0.08, 0.08), 0.4, metal=1.0)
+    cols = [(0.80, 0.66, 0.52), (0.70, 0.72, 0.72), (0.86, 0.80, 0.62), (0.84, 0.82, 0.78), (0.74, 0.62, 0.58), (0.78, 0.76, 0.66), (0.66, 0.70, 0.66)]
+    a0 = PW / 2 + 0.23
+    nbs = []                                       # (tag, x0, x1, front y, depth, floors, faces street, gate x)
+    for sx in (-1, 1):
+        p1 = (a0, a0 + 9.5); p2 = (a0 + 9.73, W / 2)
+        for k, (u0, u1) in enumerate((p1, p2)):
+            x0, x1 = (u0, u1) if sx > 0 else (-u1, -u0)
+            fl = (2, 3)[(k + (sx > 0)) % 2]
+            inset = 0.9 if k == 0 else 0.4
+            hy = Y(3.4 + 0.8 * k + (0.5 if sx > 0 else 0))
+            nbs.append(('%s%d' % ('R' if sx > 0 else 'L', k), x0 + inset, x1 - inset, hy, min(11.0, PD - 4.2), fl, True, (x0 + x1) / 2 + sx * 1.2))
+            # their compound wall on the street line and the wall between plots
+            R.boxes('NbComp%s%d' % (sx, k), [(x0, (x0 + x1) / 2 - 1.6, Y(0), Y(0.23), 0, 1.4, 'nb_kerb'), ((x0 + x1) / 2 + 1.6, x1, Y(0), Y(0.23), 0, 1.4, 'nb_kerb'),
+                                              (x1 - 0.23 if sx > 0 else x0, x1 if sx > 0 else x0 + 0.23, Y(0), Y(PD + 0.23), 0, 1.4, 'nb_kerb')], group='far')
+            R.box('NbGate%s%d' % (sx, k), (x0 + x1) / 2 - 1.6, (x0 + x1) / 2 + 1.6, Y(0.1), Y(0.14), 0.05, 1.3, 'nb_gate', group='far')
+            R.box('NbYard%s%d' % (sx, k), x0, x1, Y(0.23), hy, -0.009, 0.0, 'nb_pave', group='far', faces=lambda n: n.z > 0.5)
+    R.box('BackLane', -W / 2, W / 2, Y(PD + 0.23), Y(PD + 10.5), -0.009, 0.0, 'nb_pave', group='far', faces=lambda n: n.z > 0.5)
+    bx0, bx1 = -W / 2, W / 2; nb_b = 4; bw = (bx1 - bx0) / nb_b
+    for k in range(nb_b):
+        nbs.append(('B%d' % k, bx0 + k * bw + 0.3, bx0 + (k + 1) * bw - 0.3, Y(PD + 1.1), 9.0, (2, 3, 2, 3)[k], False, None))
+    for i, (tag, x0, x1, yf, dep, fl, street, gx) in enumerate(nbs):
+        neighbour(R, tag, x0, x1, yf, dep, fl, cols[i % len(cols)], street, 0.45 if street else 0.3, i)
+
     R.sky('f', turn=35)
     R.extra['outdoor'] = 1
-    R.extra['bounds'] = [-PW / 2 - 5.5, Y(ROAD0 + 0.3), PW / 2 + 5.5, yH - 0.3]
-    R.extra['zmax'] = 11.0
+    R.extra['bounds'] = [-PW / 2 - 9.0, Y(-12.5), PW / 2 + 9.0, yH - 0.3]
+    R.extra['zmax'] = 12.0
+    # the walk from the street, through the gate, along the walkway, up the steps, to the front door (eye height)
+    dcx = pzc + 0.675
+    R.extra['walk'] = [[round(v, 3) for v in q] for q in ((gc - 1.1, Y(-2.8), 1.62), (gc - 1.1, Y(0.7), 1.62), (pk0 + 0.4, yp - 0.65, 1.62),
+                                                          (pzc + 0.35, yp - 0.95, 1.62), (pzc + 0.5, yp + 0.15, 1.62 + zP * 0.7), (dcx, yH - 1.0, 1.62 + zP), (dcx, yH - 0.2, 1.62 + zP))]
+    R.extra['door'] = [round(dcx, 3), round(yH, 3), round(zP + 1.2, 3)]
     R.view('street', 'House from the street', (PW * 0.12, Y(-3.6), 1.65), (-0.6, yH + 2.0, 3.3))
-    R.view('drone', 'From above', (PW * 0.3, Y(-6.8), 9.8), (0, yH, 2.4))
+    R.view('drone', 'From above', (PW * 0.2, Y(-11.5), 6.8), (-0.6, yH + 1.5, 3.0))
     R.view('gate', 'Main gate', (gc - 0.4, Y(-2.7), 1.6), (gc - 0.9, Y(0.2), 1.0))
-    R.view('porch', 'Porch and steps', (pzc + 1.0, yp - 3.3, 1.65), (pzc - 0.2, yH - 0.4, 1.3))
+    R.view('porch', 'Porch and steps', (pzc + 2.2, yp - 3.0, 1.75), (pzc - 0.3, yp + 0.9, 1.0))
     R.view('pillars', 'Porch pillars', (pz1 + 0.9, yp - 1.7, 1.45), (pz1 - 0.3, yp + 0.3, 1.9))
     R.view('balcony', 'Balcony railing', (pzc + 0.6, yp - 4.6, 2.9), (pzc, yp, zF + 0.6))
     R.view('park', 'Car parking', (gc + 1.2, Y(0.7), 1.65), (pk0 + 0.5, yH, 0.9))
     R.view('feature', 'Elevation cladding', ((fx0 + fx1) / 2 + 0.9, yH - 4.6, 1.7), ((fx0 + fx1) / 2, yH, 3.6))
     R.view('compound', 'Compound wall', (-PW / 2 + 1.6, Y(-2.4), 1.55), (-PW / 2 + 4.5, Y(0.1), 0.75))
     R.finish(a['mode'], a['samples'], a['arch_res'], a['furn_res'])
+
+
+def neighbour(R, tag, x0, x1, yf, dep, floors, col, street, lit, seed):
+    """a plain house next door (or behind): painted box, floor bands, windows with sunshades, parapet and a water tank.
+    street=True: windows on the front (facing -y) and on the side facing our plot; else the back faces us (-y)"""
+    import random
+    rnd = random.Random(seed)
+    m = 'nb_paint%d' % seed; R.mat(m, col, 0.85)
+    H = 0.45 + floors * 3.15
+    walls = [(x0, x1, yf, yf + dep, 0.0, H, m), (x0 - 0.02, x1 + 0.02, yf - 0.02, yf + dep + 0.02, 0.0, 0.45, 'nb_kerb'),
+             (x0, x1, yf, yf + 0.2, H, H + 0.9, m), (x0, x0 + 0.2, yf, yf + dep, H, H + 0.9, m), (x1 - 0.2, x1, yf, yf + dep, H, H + 0.9, m),
+             (x0, x1, yf + dep - 0.2, yf + dep, H, H + 0.9, m), (x0 - 0.03, x1 + 0.03, yf - 0.03, yf + 0.23, H + 0.9, H + 0.95, 'nb_kerb')]
+    glass, glow = [], []
+    for f in range(floors):
+        z0 = 0.45 + f * 3.15
+        if f: walls.append((x0 - 0.06, x1 + 0.06, yf - 0.3, yf, z0 - 0.12, z0, m))            # floor band
+        n = max(1, int((x1 - x0) / 2.5)); ww = 1.5 if street else 1.0
+        for i in range(n):
+            cx = x0 + (i + 0.5) * (x1 - x0) / n
+            if street and f == 0 and i == n // 2:                                            # front door
+                glass.append((cx - 0.5, cx + 0.5, yf - 0.05, yf, 0.45, 2.6, 'nb_frame')); continue
+            za, zb = z0 + (0.95 if street else 1.25), z0 + 2.3
+            glass.append((cx - ww / 2 - 0.05, cx + ww / 2 + 0.05, yf - 0.05, yf, za - 0.05, zb + 0.05, 'nb_frame'))
+            on = rnd.random() < lit
+            (glow if on else glass).append((cx - ww / 2, cx + ww / 2, yf - 0.06, yf - 0.05, za, zb, 'emit_win' if on else 'nb_glass'))
+            walls.append((cx - ww / 2 - 0.25, cx + ww / 2 + 0.25, yf - 0.5, yf, zb + 0.22, zb + 0.3, m))     # sunshade
+        if street:                                                                             # side windows facing our plot
+            sx_face = x0 if x0 > 0 else x1; d = -1 if x0 > 0 else 1
+            for j in range(max(1, int(dep / 4))):
+                cy = yf + (j + 0.5) * dep / max(1, int(dep / 4)); za, zb = z0 + 1.1, z0 + 2.2
+                a, b = sorted((sx_face, sx_face + d * 0.05))
+                glass.append((a, b, cy - 0.65, cy + 0.65, za - 0.05, zb + 0.05, 'nb_frame'))
+                a, b = sorted((sx_face + d * 0.05, sx_face + d * 0.06))
+                on = rnd.random() < lit * 0.6
+                (glow if on else glass).append((a, b, cy - 0.6, cy + 0.6, za, zb, 'emit_win' if on else 'nb_glass'))
+    R.boxes('NbHouse' + tag, walls, group='far')
+    R.boxes('NbWin' + tag, glass, group='far')
+    if glow: R.boxes('NbGlow' + tag, glow, group='none')
+    tx = x1 - 1.4 if rnd.random() < 0.5 else x0 + 1.4
+    R.cyl('NbTank' + tag, tx, yf + dep * 0.6, H, H + 1.05, 0.55, 'nb_tank', 24, group='far')
 
 
 def bpy_obj(R, name):
