@@ -732,16 +732,19 @@ class Room:
                 meta['scale']['%s_%s' % (grp, m)] = s.encode(exr, os.path.join(s.work, 'lm_%s_%s.png' % (grp, m)))
                 print('BAKED %s %s %s %dx%dpx in %.0fs' % (s.key, grp, m, rw, rh, time.time() - t), flush=True)
                 json.dump(meta, open(mp, 'w'), indent=1)
-            if fobjs and arch:                                 # the same light with the furniture taken out
-                t = time.time(); was = [o.hide_render for o in fobjs]
-                for o in fobjs: o.hide_render = True
-                img = bpy.data.images.new('LM_arche_%s' % m, arch_res, arch_res, alpha=False, float_buffer=True)
-                s.bake_set(arch, img)
-                exr = os.path.join(s.work, 'lm_arche_%s.exr' % m)
+            # the same light with things taken out: furniture (empty room), and in the bathroom the vanity unit (wall-hung or pedestal basin)
+            vobjs = [o for o in s.scn.objects if o.type == 'MESH' and s.key == 'bathroom' and o.name in ('VanityBody', 'VanityGroove', 'VanityTop', 'VanityLED')]
+            for tag, gone in (('arche', fobjs), ('archv', vobjs)):
+                if not (gone and arch): continue
+                t = time.time(); was = [o.hide_render for o in gone]
+                for o in gone: o.hide_render = True
+                img = bpy.data.images.new('LM_%s_%s' % (tag, m), arch_res, arch_res, alpha=False, float_buffer=True)
+                s.bake_set([o for o in arch if o not in gone], img)
+                exr = os.path.join(s.work, 'lm_%s_%s.exr' % (tag, m))
                 s.denoise(img, exr)
-                meta['scale']['arche_%s' % m] = s.encode(exr, os.path.join(s.work, 'lm_arche_%s.png' % m))
-                for o, w in zip(fobjs, was): o.hide_render = w
-                print('BAKED %s arche %s in %.0fs' % (s.key, m, time.time() - t), flush=True)
+                meta['scale']['%s_%s' % (tag, m)] = s.encode(exr, os.path.join(s.work, 'lm_%s_%s.png' % (tag, m)))
+                for o, w in zip(gone, was): o.hide_render = w
+                print('BAKED %s %s %s in %.0fs' % (s.key, tag, m, time.time() - t), flush=True)
                 json.dump(meta, open(mp, 'w'), indent=1)
         json.dump(meta, open(mp, 'w'), indent=1)
         if previews:
