@@ -98,6 +98,28 @@ def build(a):
     R.place('ceramic_vase_04.glb', (X - sw - 0.45, -Y + 0.55, 0.761), 0, 0.8)
     R.place('mid_century_lounge_chair.glb', (-X + 0.95, -0.35, 0.0), 60)
     R.box('Rug', -0.9, 0.9, -Y + 0.4, -Y + 1.6, 0, 0.012, 'rug', 0.004, faces=lambda nn: nn.z > -0.5)
+    # ---- three pictures stepping up the stair wall, small step lights in the wall
+    for k, i in enumerate((2, 5, 8)):
+        yc = Y - sw - (9 - i) * TREAD + TREAD / 2; z0 = i * rise + 1.2
+        R.box('StairPicF%d' % k, X - 0.03, X, yc - 0.28, yc + 0.28, z0, z0 + 0.72, 'metal', 0.002, faces=lambda nn: nn.x < 0.5)
+        R.box('StairPic%d' % k, X - 0.032, X - 0.03, yc - 0.245, yc + 0.245, z0 + 0.035, z0 + 0.685, 'art2' if k % 2 else 'art', 0, faces=lambda nn: nn.x < -0.5)
+    for i in range(1, 9, 2):
+        yc = Y - sw - (9 - i) * TREAD + TREAD / 2; z = i * rise + 0.22
+        R.box('StepLight%d' % i, X - 0.006, X, yc - 0.06, yc + 0.06, z, z + 0.035, 'emit_led', group='none')
+        R.lamp('L_step%d' % i, 'POINT', (X - 0.07, yc, z + 0.01), 3, (1.0, 0.75, 0.48), size=0.02)
+    # ---- by the door: shoe cabinet with a key bowl and a picture over it
+    s0, s1 = -X + 1.0, -0.8
+    if s1 - s0 > 0.6:
+        R.box('ShoeCab', s0, s1, -Y, -Y + 0.36, 0.12, 0.92, 'white_lam', 0.004)
+        R.box('ShoePlinth', s0 + 0.03, s1 - 0.03, -Y, -Y + 0.32, 0.0, 0.12, 'black')
+        R.box('ShoeTop', s0 - 0.01, s1 + 0.01, -Y, -Y + 0.38, 0.92, 0.95, 'walnut', 0.003)
+        sm = (s0 + s1) / 2
+        R.box('ShoeGroove', sm - 0.002, sm + 0.002, -Y + 0.36, -Y + 0.366, 0.14, 0.9, 'black')
+        for sx in (-1, 1): R.box('ShoeKnob%d' % sx, sm + sx * 0.05 - 0.008, sm + sx * 0.05 + 0.008, -Y + 0.36, -Y + 0.38, 0.6, 0.75, 'brass', 0.003)
+        R.cyl('KeyBowl', s0 + 0.2, -Y + 0.2, 0.95, 0.99, 0.09, 'brass', 32, r2=0.06)
+        R.place('ceramic_vase_01.glb', (s1 - 0.18, -Y + 0.2, 0.95), 0, 0.8)
+        R.box('DoorPicF', sm - 0.4, sm + 0.4, -Y, -Y + 0.03, 1.35, 1.95, 'metal', 0.002, faces=lambda nn: nn.y > -0.5)
+        R.box('DoorPic', sm - 0.365, sm + 0.365, -Y + 0.03, -Y + 0.032, 1.385, 1.915, 'art', 0, faces=lambda nn: nn.y > 0.5)
     R.sky('l')
     R.view('overview', 'Overview', (-X + 0.45, -Y + 0.4, 1.65), (X * 0.5, Y * 0.3, 1.75))
     R.view('stairs', 'Staircase', (-X * 0.3, -Y * 0.25, 1.5), (X - sw / 2, Y * 0.2, 1.4))

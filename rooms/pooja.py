@@ -90,6 +90,31 @@ def temple(R, W, D, H):
     return td + 0.24, fy, tw + 0.18
 
 
+def garland(R, n, x0, x1, y, z, sag=0.08):
+    """a marigold string hanging between two points (orange and yellow flowers)"""
+    k = max(8, int((x1 - x0) / 0.04)); it = []
+    for i in range(k + 1):
+        t = i / k; x = x0 + (x1 - x0) * t
+        it.append((x, y, z - sag * 4 * t * (1 - t), 0.022, 'marigold' if i % 3 else 'marigold2'))
+    R.balls(n, it)
+
+
+def rangoli(R, n, x, y, r):
+    """concentric coloured powder rings on the floor, with petals"""
+    for i, (rr, m) in enumerate(((1.0, 'rangoli_w'), (0.82, 'rangoli_r'), (0.62, 'marigold2'), (0.42, 'leafg'), (0.24, 'rangoli_r'), (0.1, 'marigold'))):
+        R.cyl('%s%d' % (n, i), x, y, 0.0, 0.002 + i * 0.0008, r * rr, m, 48)
+    R.balls(n + 'Dots', [(x + r * 0.91 * math.cos(a), y + r * 0.91 * math.sin(a), 0.004, 0.014, 'marigold') for a in [i * math.pi / 8 for i in range(16)]], seg=8)
+
+
+def wall_diya(R, n, side, u, z, W, D):
+    p = R.at(side, u, z, 0.0); q = R.at(side, u, z, 0.16)
+    x0, x1, y0, y1 = min(p.x, q.x), max(p.x, q.x), min(p.y, q.y), max(p.y, q.y)
+    if x1 - x0 < 0.05: x0, x1 = x0 - 0.09, x1 + 0.09
+    else: y0, y1 = y0 - 0.09, y1 + 0.09
+    R.box(n + '_shelf', x0, x1, y0, y1, z - 0.025, z, 'brass', 0.004)
+    m = R.at(side, u, z, 0.09); diya(R, n, m.x - 0.02, m.y, z)
+
+
 def build(a, style='niche', key='pooja'):
     W, D = SIZES[a['size']]; H = 2.9
     R = Room(key, a['size'], W, D, H, a, 'Pooja room')
@@ -100,6 +125,31 @@ def build(a, style='niche', key='pooja'):
     R.ceiling(band=0.3, band_z=H - 0.2, spots=[(-W * 0.22, Y - md - 0.35, (0, 0.5), 30, 40), (W * 0.22, Y - md - 0.35, (0, 0.5), 30, 40)])
     R.box('Mat', -0.34, 0.34, Y - md - 0.65, Y - md - 0.2, 0, 0.012, 'red_cloth', 0.004, faces=lambda nn: nn.z > -0.5)
     if W >= 2.3: R.place('potted_plant_04.glb', (X - 0.32, -Y + 0.35, 0), 20, 0.9, lm=False)
+    # ---- decoration: garland on the mandir, rangoli, urli with flowers, wall diyas, incense
+    P0 = R.extra['pooja']
+    if style == 'niche':
+        garland(R, 'Garland', -P0['maxw'] / 2 - 0.02, P0['maxw'] / 2 + 0.02, P0['front'] - 0.012, P0['zmax'] + 0.02, 0.12)
+        for i, sx in enumerate((-1, 1)):
+            x = sx * (mw / 2 - 0.27)
+            R.cyl('Incense%d' % i, x, Y - md + 0.035, bh, bh + 0.2, 0.0015, 'walnut', 6)
+            R.ball('IncTip%d' % i, x, Y - md + 0.035, bh + 0.2, 0.003, 'emit_lamp', 6, group='none')
+    else:
+        garland(R, 'Garland', -P0['mw'] / 2 + 0.06, P0['mw'] / 2 - 0.06, P0['front'] - 0.005, P0['z0'] - 0.68, 0.1)
+        bx = P0['mw'] / 2 + 0.16
+        if bx < X - 0.12:
+            for sx in (-1, 1): bell(R, 'Bell%d' % sx, sx * bx, Y - 0.45, 1.55, H)
+        if W >= 2.3:
+            R.box('Chowki', -X + 0.12, -X + 0.52, Y - md - 0.2, Y - md + 0.1, 0.0, 0.26, 'walnut', 0.01)
+            R.cyl('ChowkiLota', -X + 0.32, Y - md - 0.05, 0.26, 0.42, 0.06, 'brass', 24, 0.01, r2=0.035)
+    mat_front = Y - md - 0.65; rr = min(0.3, W * 0.13)
+    if mat_front - 0.08 - 2 * rr > -Y + 0.05:
+        rangoli(R, 'Rangoli', 0, mat_front - 0.06 - rr, rr)
+    ux, uy = -X + 0.3, -Y + 0.32                              # brass urli with floating flowers in the front corner
+    R.lathe('Urli', [(0, 0), (0.1, 0), (0.17, 0.05), (0.2, 0.09), (0.19, 0.1), (0, 0.06)], ux, uy, 0.0, 'brass', 32)
+    R.balls('UrliFlowers', [(ux + 0.1 * math.cos(a), uy + 0.1 * math.sin(a), 0.085, 0.03, 'marigold' if i % 2 else 'rangoli_r') for i, a in enumerate([j * 1.2566 for j in range(5)])] + [(ux, uy, 0.09, 0.034, 'marigold2')])
+    for i, side in enumerate(('l', 'r')):                       # brass wall diyas either side, just in front of the mandir
+        u = (D / 2 - (Y - md - 0.25)) if side == 'r' else (Y - md - 0.25 + D / 2)
+        wall_diya(R, 'WDiya%d' % i, side, u, 1.45, W, D)
     R.sky('l', turn=20)
     R.spots_on_by_day()
     P = R.extra['pooja']; zp = (P['z0'] + min(P['zmax'], P['z0'] + 0.9)) / 2

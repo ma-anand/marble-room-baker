@@ -85,6 +85,11 @@ class Room:
         for i, c in enumerate(((0.42, 0.10, 0.08), (0.10, 0.20, 0.30), (0.78, 0.70, 0.55), (0.16, 0.26, 0.18), (0.80, 0.78, 0.74))):
             s.mat('book%d' % i, c, 0.7)
         s.mat('art2', (0.70, 0.64, 0.55), 0.8)
+        s.mat('marigold', (0.95, 0.42, 0.04), 0.8)
+        s.mat('marigold2', (0.98, 0.72, 0.08), 0.8)
+        s.mat('leafg', (0.12, 0.32, 0.08), 0.7)
+        s.mat('rangoli_r', (0.70, 0.08, 0.12), 0.9)
+        s.mat('rangoli_w', (0.92, 0.90, 0.86), 0.9)
         s.mat('gold', (1.0, 0.76, 0.33), 0.25, metal=1.0)
         s.mat('brass', (0.72, 0.52, 0.2), 0.35, metal=1.0)
         s.mat('red_cloth', (0.42, 0.05, 0.05), 0.9)
@@ -134,6 +139,17 @@ class Room:
             fs = {f for v in g['verts'] for f in v.link_faces}
             for f in fs: f.material_index = mats.index(m)
         return s.obj(name, bm, mats, group)
+
+    def balls(s, name, items, seg=10, group='arch'):
+        """many small spheres in one object: items = [(x, y, z, r, material)]"""
+        mats = sorted({it[4] for it in items}); bm = bmesh.new()
+        for x, y, z, r, m in items:
+            g = bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=max(4, seg // 2), radius=r)
+            for v in g['verts']: v.co += Vector((x, y, z))
+            for f in {f for v in g['verts'] for f in v.link_faces}: f.material_index = mats.index(m)
+        ob = s.obj(name, bm, mats, group)
+        for p in ob.data.polygons: p.use_smooth = True
+        return ob
 
     def tv_wall(s, name, cx, wall_y, sg, w, z0, z1, gap=0.05, power=26, day_power=9):
         """a wall-mounted TV with an LED strip behind it that throws a soft glow on the wall.
