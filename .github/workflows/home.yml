@@ -32,9 +32,15 @@ jobs:
         run: curl -sL https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz | tar xJ -C ~ && mv ~/blender-4.5.18-linux-x64 ~/blender
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxrender1 libxxf86vm1 libxfixes3 > /dev/null
       - name: Render
+        timeout-minutes: 325
         run: |
           mkdir -p out; sudo fallocate -l 12G /mnt/sw && sudo chmod 600 /mnt/sw && sudo mkswap /mnt/sw > /dev/null && sudo swapon /mnt/sw || true
           bad=0; for s in $S; do echo "== $s"; ~/blender/blender -b --factory-startup -t 0 --python-exit-code 1 --python cinema/homeshoot.py -- $s $LIGHT "$WHAT" $W $SPP out > r.log 2>&1 || { bad=1; tail -30 r.log; }; grep -E "MISSING|TRIS|STONE|DONE|Error|Time:" r.log | tail -12; done; exit $bad
+      - if: ${{ always() && contains(matrix.j.w, 'UV') }}
+        run: pip install -q pillow numpy && python3 cinema/homepack.py out web && ls -la web
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: 'web_${{ matrix.j.n }}', path: web/, retention-days: 90, if-no-files-found: ignore}
       - if: always()
         uses: actions/upload-artifact@v4
         with: {name: 'h_${{ matrix.j.n }}', path: out/, retention-days: 30, if-no-files-found: ignore}
