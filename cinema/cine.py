@@ -33,7 +33,7 @@ class Cine:
             nt.links.new(c.outputs['Object'], n.inputs['Vector']); nt.links.new(n.outputs[0], b.inputs['Height']); nt.links.new(b.outputs[0], p.inputs['Normal'])
         s.M[name] = m; return m
 
-    def pbr(s, name, asset, size=2.0, polish=None, tint=None, normal=1.0, sat=1.0, val=1.0, coat=0.0, aniso=None):
+    def pbr(s, name, asset, size=2.0, polish=None, tint=None, normal=1.0, sat=1.0, val=1.0, coat=0.0, aniso=None, turn=0):
         """a scanned material from assets/tex/<asset>/ laid in metres (uv is in metres, one picture = size m).
         polish: roughness of a polished stone; faint smudges and a very slight waviness keep it from looking like plastic"""
         if name in s.M: return s.M[name]
@@ -46,7 +46,7 @@ class Cine:
         if not col: s.missing.append(asset); return s.plain(name, (0.6, 0.58, 0.55), polish or 0.6)
         m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; L = nt.links; p = nt.nodes['Principled BSDF']
         uv = nt.nodes.new('ShaderNodeUVMap'); uv.uv_map = 'uv'
-        mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / size,) * 3; L.new(uv.outputs[0], mp.inputs[0])
+        mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / size,) * 3; mp.inputs['Rotation'].default_value = (0, 0, math.radians(turn)); L.new(uv.outputs[0], mp.inputs[0])
         def tex(path, data=False):
             t = nt.nodes.new('ShaderNodeTexImage'); t.image = s._img(path, data); L.new(mp.outputs[0], t.inputs[0]); return t
         out = tex(col).outputs[0]
@@ -203,6 +203,7 @@ class Cine:
         if not parts: return []
         if part is not None: parts = [parts[part % len(parts)]]
         lo, hi = s._bb(parts); k = height / (hi.z - lo.z) if height else scale
+        if key.startswith('island_tree') and not sink: sink = .045 * k * (hi.z - lo.z)          # the scan ends in a pale skirt round the trunk: under the ground with it
         T = Matrix.Translation(Vector(loc) - Vector((0, 0, sink))) @ Matrix.Rotation(math.radians(rot), 4, 'Z') @ Matrix.Scale(k, 4) @ Matrix.Translation(-Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z)))
         r = []
         for o, M in parts:
@@ -213,7 +214,12 @@ class Cine:
         """a plant in a round pot with soil"""
         s.plain('earth', (.035, .024, .016), .95, bump=.8); ph = r * 1.75
         s.loft('Pot', [(x, y, z, r * .72, r * .72), (x, y, z + .02, r * .78, r * .78), (x, y, z + ph * .6, r * .98, r * .98), (x, y, z + ph, r, r), (x, y, z + ph + .004, r * .985, r * .985), (x, y, z + ph, r * .93, r * .93), (x, y, z + ph - .05, r * .92, r * .92)], mat, p=2)
-        s.cyl('Soil', (x, y, z + ph - .045), r * .925, .02, 'earth', 64); s.place(key, (x, y, z + ph - .04), s.rnd.uniform(0, 360), height=h - ph, part=part)
+        s.cyl('Soil', (x, y, z + ph - .045), r * .925, .02, 'earth', 64); parts = s.model(key)
+        if part is None and key.startswith('pachira'):       # the file holds four plants side by side: take the tall one, its trunk in the middle of the pot
+            parts = [q for q in parts if q[0].name.split('.')[0].endswith('_d')]; lo, hi = s._bb(parts); k = (h - ph) / (hi.z - lo.z); c = next(M for o, M in parts if 'bark' in o.name).translation
+            T = Matrix.Translation((x, y, z + ph - .04)) @ Matrix.Rotation(s.rnd.uniform(0, 6.283), 4, 'Z') @ Matrix.Scale(k, 4) @ Matrix.Translation((-c.x, -c.y, -lo.z))
+            for o, M in parts: q = bpy.data.objects.new(o.name, o.data); q.matrix_world = T @ M; s.scn.collection.objects.link(q)
+        else: s.place(key, (x, y, z + ph - .04), s.rnd.uniform(0, 360), height=h - ph, part=part)
 
     def scatter(s, key, areas, n, smin=.8, smax=1.3, avoid=(), hgt=None):
         """many small plants (memory is shared, so thousands are fine). areas / avoid = [(x0, x1, y0, y1)]"""
@@ -227,7 +233,7 @@ class Cine:
                 sc = s.rnd.uniform(smin, smax)
                 s.place(key, (x, y, -0.01), s.rnd.uniform(0, 360), sc, height=hgt * sc if hgt else None, part=s.rnd.randrange(len(parts)))
 
-    def lawn(s, areas, avoid=(), step=.36, h=.055):
+    def lawn(s, areas, avoid=(), step=.36, h=.055, big=1):
         """a mown lawn, blade by blade: eight different patches of about 1100 blades each, turned and mixed"""
         if 'blade' not in s.M:
             m = s.plain('blade', (.09, .17, .025), .5); nt = m.node_tree; p = nt.nodes['Principled BSDF']; L = nt.links
@@ -250,7 +256,7 @@ class Cine:
                 for j in range(int((y1 - y0) / step) + 1):
                     x, y = x0 + (i + .5) * step + s.rnd.uniform(-.05, .05), y0 + (j + .5) * step + s.rnd.uniform(-.05, .05)
                     if x > x1 - .1 or y > y1 - .1 or any(a[0] - .2 < x < a[1] + .2 and a[2] - .2 < y < a[3] + .2 for a in avoid): continue
-                    o = bpy.data.objects.new('g', s.rnd.choice(s.patch)); o.location = (x, y, -.055); o.rotation_euler = (0, 0, s.rnd.uniform(0, 6.283)); o.scale = (1, 1, s.rnd.uniform(.85, 1.2)); s.scn.collection.objects.link(o)
+                    o = bpy.data.objects.new('g', s.rnd.choice(s.patch)); o.location = (x, y, -.055); o.rotation_euler = (0, 0, s.rnd.uniform(0, 6.283)); o.scale = (big, big, s.rnd.uniform(.85, 1.2) * min(big, 1.7)); s.scn.collection.objects.link(o)
 
     def horizon(s, cx, cy, r0=34, n=30):
         """a ring of far trees and a clipped hedge, so no view ends in bare ground"""

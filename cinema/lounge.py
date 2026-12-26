@@ -7,7 +7,7 @@ from villa import slab, down, mull
 def build(light, stone='goldonyx'):
     C = Cine(light); dusk = C.dusk; W, D, H = 9.6, 8.0, 5.6; x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
     slab(C, stone); C.pbr('floor', 'Marble019', 2.6, polish=.045); C.pbr('dark', 'Marble016', 2.4, polish=.05)
-    C.pbr('wood', 'Wood049', 1.6, tint=(1, .86, .72)); C.pbr('rug', 'curly_teddy_natural', .7, normal=1.6); C.pbr('lawnbed', 'leafy_grass', 2.0, val=.6); C.pbr('sofaf', 'curly_teddy_natural', .5, sat=.55, val=1.15, normal=.7)
+    C.pbr('wood', 'Wood049', 1.0, tint=(1, .86, .72), normal=.45); C.pbr('woodv', 'Wood049', 1.0, tint=(1, .86, .72), normal=.45, turn=90); C.pbr('rug', 'curly_teddy_natural', .7, normal=1.6); C.pbr('lawnbed', 'leafy_grass', 2.0, val=.7, tint=(.50, .85, .32)); C.pbr('sofaf', 'curly_teddy_natural', .5, sat=.55, val=1.15, normal=.7)
     C.plain('black', (.018, .017, .016), .3, .9); C.plain('brass', (.80, .56, .25), .18, 1); C.plain('ceil', (.88, .87, .85), .85); C.plain('plaster', (.80, .785, .75), .85, bump=.3, bump_scale=90); C.plain('screen', (.006, .006, .008), .08)
     C.plain('led', (1, .66, .34), emit=16); C.plain('lamp', (1, .76, .48), emit=45); C.plain('ring', (1, .78, .52), emit=26); C.glass(); C.sheer()
     C.slabs('Floor', 'xy', x0, x1, y0, y1, -.03, 'floor', 1.2, 2.0, thick=.03, gap=.0015, match='random')
@@ -18,7 +18,7 @@ def build(light, stone='goldonyx'):
         C.box('Brass%d' % i, i * 2.42 - .012, i * 2.42 + .012, y1 - .08, y1, 0, H, 'brass', .002); C.box('Cove%d' % i, i * 2.5 - .02, i * 2.5 + .02, y1 - .03, y1 - .01, 0, H, 'led', 0)
         a, b = sorted((i * 2.56, i * 4.8)); C.slabs('Side%d' % i, 'xz', a, b, 0, H, y1 + .08, 'dark', 1.12, 2.8, face=-1, thick=.03, gap=.0015)
         n = 15
-        for k in range(n): u = i * (2.66 + k * .145); C.box('Fin%d_%d' % (i, k), u - .025, u + .025, y1 - .06, y1 + .04, 0, H, 'wood', .004)
+        for k in range(n): u = i * (2.66 + k * .145); C.box('Fin%d_%d' % (i, k), u - .025, u + .025, y1 - .06, y1 + .04, 0, H, 'woodv', .004)
     C.box('TV', -1.05, 1.05, y1 - .11, y1 - .075, 1.05, 2.23, 'screen', .004)
     C.box('ConsoleTop', -2.1, 2.1, y1 - .62, y1 - .07, .46, .50, 'dark', .004); C.box('ConsoleB', -2.0, 2.0, y1 - .58, y1 - .07, .24, .46, 'wood', .004); C.box('ConsoleL', -1.9, 1.9, y1 - .5, y1 - .48, .225, .238, 'led', 0)
     C.place('ceramic_vase_02', (-1.7, y1 - .34, .50), 0); C.place('brass_vase_01', (1.55, y1 - .34, .50), 0); C.place('decorative_book_set_01', (1.15, y1 - .34, .50), 10); C.place('ceramic_vase_04', (-1.42, y1 - .3, .50), 0)
@@ -46,7 +46,7 @@ def build(light, stone='goldonyx'):
     C.plain('ceramic', (.80, .78, .74), .35); C.plant(-4.0, 3.0, 0, 2.6, .24); C.plant(4.25, 3.15, 0, 1.9, .2); C.place('side_table_tall_01', (3.4, -1.6, 0), 0)
     # outside
     C.box('Earth', -60, x0 - 2.2, -40, 40, -.3, -.08, 'lawnbed', 0); C.slabs('Terr', 'xy', x0 - 2.2, x0 - .05, y0 - 2, y1 + 2, -.05, 'floor', 1.1, 1.2, match='random')
-    C.lawn([(-14, x0 - 2.25, -7, 9)])
+    C.lawn([(-14, x0 - 2.25, -7, 9)]); C.lawn([(-38, -14, -22, 26), (-14, x0 - 2.25, -22, -7), (-14, x0 - 2.25, 9, 26)], step=.9, big=2.5)
     C.place('island_tree_01', (-11.5, 3.5, 0), 30, height=8); C.place('tree_small_02', (-9.6, -1.4, 0), 0, height=4.8); C.place('jacaranda_tree', (-24, 6, 0), 0, height=15); C.place('island_tree_02', (-17, -5, 0), 0, height=8)
     for i in range(12): C.place('shrub_02', (-9.3 - .3 * (i % 3), -5 + i * 1.0, 0), i * 50, .4, part=i)
     C.horizon(0, 0)

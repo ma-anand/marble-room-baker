@@ -26,11 +26,11 @@ def build(light, stone='white'):
     for i, (k, x, h) in enumerate((('ceramic_vase_02', -3.3, .3), ('jug_01', -2.2, .22), ('wooden_bowl_01', .3, None), ('ceramic_vase_04', .8, .26), ('brass_goblets', 1.35, None))): C.place(k, (x, y1 - .14, 1.66), i * 40, height=h)
     C.place('potted_plant_04', (.95, y1 - .22, .90), 0, 1.1); C.place('wooden_bowl_02', (.4, y1 - .3, .90), 0)
     # tall units with an oven, wood
-    for i in range(3): a = 1.78 + i * .655; C.box('Tall%d' % i, a, a + .65, y1 - .66, y1, .1, 2.62, 'wood', .003); C.box('TallH%d' % i, a + (.60 if i < 2 else .035), a + (.612 if i < 2 else .047), y1 - .69, y1 - .665, .9, 2.0, 'brass', .003)
+    for i in range(3): a = 1.78 + i * .655; C.box('Tall%d' % i, a, a + .65, y1 - .66, y1, .1, 2.62, 'woodv', .003); C.box('TallH%d' % i, a + (.60 if i < 2 else .035), a + (.612 if i < 2 else .047), y1 - .69, y1 - .665, .9, 2.0, 'brass', .003)
     C.box('Oven', 2.465, 3.055, y1 - .672, y1 - .655, 1.0, 1.58, 'hob', .004); C.box('OvenH', 2.52, 3.0, y1 - .71, y1 - .695, 1.50, 1.515, 'brass', .004); C.box('TallT', 1.78, x1, y1 - .64, y1, 2.62, H, 'plaster', 0); C.box('TallP', 1.78, x1, y1 - .6, y1, 0, .1, 'black', 0)
     # island: 60 mm mitred top that runs down both ends
     a, b, c, e = -1.75, 1.55, -.75, .4; C.box('IsTop', a, b, c, e, .86, .92, 'stone', .004, 3); [C.box('IsEnd%d' % i, q, q + .06, c, e, 0, .861, 'stone', .004, 3) for i, q in enumerate((a, b - .06))]
-    C.box('IsBody', a + .06, b - .06, c + .32, e - .03, .08, .86, 'wood', .002); [C.box('IsG%d' % i, a + .06 + (b - a - .12) * i / 12, a + .066 + (b - a - .12) * i / 12, c + .313, c + .321, .08, .86, 'black', 0) for i in range(1, 12)]; C.box('IsL', a + .08, b - .08, c + .30, c + .312, .845, .858, 'led', 0); C.box('IsP', a + .1, b - .1, c + .36, e - .07, 0, .08, 'black', 0)
+    C.box('IsBody', a + .06, b - .06, c + .32, e - .03, .08, .86, 'woodv', .002); [C.box('IsG%d' % i, a + .06 + (b - a - .12) * i / 12, a + .066 + (b - a - .12) * i / 12, c + .313, c + .321, .08, .86, 'black', 0) for i in range(1, 12)]; C.box('IsL', a + .08, b - .08, c + .30, c + .312, .845, .858, 'led', 0); C.box('IsP', a + .1, b - .1, c + .36, e - .07, 0, .08, 'black', 0)
     for i in range(3): stool(C, -1.0 + i * .9, c - .16)
     for i in range(3):
         x = -1.0 + i * .9; C.loft('Pen%d' % i, [(x, -.18, 1.945 - .15 * math.cos(math.pi * q / 24), max(.004, .15 * math.sin(math.pi * q / 24)), max(.004, .15 * math.sin(math.pi * q / 24))) for q in range(25)], 'opal', p=2); C.cyl('PenC%d' % i, (x, -.18, 2.10), .034, .06, 'brass'); C.cyl('PenW%d' % i, (x, -.18, (2.12 + H) / 2), .003, H - 2.12, 'black', 12)

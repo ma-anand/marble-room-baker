@@ -15,8 +15,8 @@ def build(light, stone='travertine'):
     # ---- materials
     slab(C, stone); C.pbr('floor', 'Marble019', 2.6, polish=.06); C.pbr('dark', 'Granite002A', 1.2, polish=.16)
     C.pbr('tv', 'Marble016', 2.4, polish=.05)
-    C.plain('plaster', (.80, .785, .75), .82, bump=.35, bump_scale=90); C.pbr('wood', 'Wood049', 1.6, tint=(1, .86, .72)); C.pbr('pave', 'granite_tile_04', 2.0)
-    C.pbr('road', 'asphalt_02', 3.0); C.pbr('lawnbed', 'leafy_grass', 2.0, val=.55); C.pbr('sofaf', 'curly_teddy_natural', .5, sat=.55, val=1.15, normal=.7)
+    C.plain('plaster', (.80, .785, .75), .82, bump=.35, bump_scale=90); C.pbr('wood', 'Wood049', 1.0, tint=(1, .86, .72), normal=.45); C.pbr('woodv', 'Wood049', 1.0, tint=(1, .86, .72), normal=.45, turn=90); C.pbr('pave', 'granite_tile_04', 2.0)
+    C.pbr('road', 'asphalt_02', 3.0); C.pbr('lawnbed', 'leafy_grass', 2.0, val=.7, tint=(.50, .85, .32)); C.pbr('sofaf', 'curly_teddy_natural', .5, sat=.55, val=1.15, normal=.7)
     C.plain('black', (.018, .017, .016), .32, .9); C.plain('brass', (.78, .55, .25), .22, 1); C.plain('ceil', (.86, .85, .83), .8); C.plain('conc', (.42, .41, .39), .75, bump=.25)
     C.plain('led', (1, .66, .34), emit=22 if dusk else 6); C.plain('lamp', (1, .74, .45), emit=60 if dusk else 14); C.plain('pool', (.02, .10, .12), .12)
     C.glass(); C.water(); C.sheer()
@@ -64,7 +64,7 @@ def build(light, stone='travertine'):
     C.slabs('DoorWall', 'xz', -.6, 2.4, z0, z1, ey + .02, 'stone', 1.0, 3.3, face=-1, thick=.03, holes=[(.2, 1.7, z0, 3.3)]); C.box('DoorBack', -.6, 2.4, ey + .02, ey + .2, z0, z1, 'wood', 0)
     dr0, dr1 = -.05, 1.95
     C.box('DoorFrame', dr0 - .06, dr1 + .06, ey - .09, ey - .01, z0, z1 - .35, 'black', .004)
-    for i in range(10): w = (dr1 - dr0) / 10; C.box('DoorV%d' % i, dr0 + i * w + .003, dr0 + (i + 1) * w - .003, ey - .13, ey - .085, z0 + .01, z1 - .42, 'wood', .004)
+    for i in range(10): w = (dr1 - dr0) / 10; C.box('DoorV%d' % i, dr0 + i * w + .003, dr0 + (i + 1) * w - .003, ey - .13, ey - .085, z0 + .01, z1 - .42, 'woodv', .004)
     C.cyl('Handle', (dr1 - .22, ey - .2, z0 + 1.4), .017, 1.9, 'brass'); [C.cyl('HandleP%d' % k, (dr1 - .22, ey - .165, z0 + 1.4 + k * .8), .01, .08, 'brass', 24, 'y') for k in (-1, 1)]
     for x in (0, 1.9): down(C, x, 1.2, z1 - .01, 60 if dusk else 25)
     C.box('PorchSoffit', -.6, 2.4, -1.5, ey, z1, z1 + .04, 'wood', 0)
@@ -96,7 +96,7 @@ def build(light, stone='travertine'):
     C.box('SlabR', rx0, rx1, ry, 9, z1, z2 - .05, 'plaster', .012); C.box('RoofR', rx0, rx1, ry, 9, z3 - .4, z3, 'plaster', .012); C.box('SideR', rx1 - .3, rx1, ry, 9, z2 - .06, z3 - .39, 'plaster', .01); C.box('BackR', rx0, rx1, 8.7, 9, z2 - .06, z3 - .39, 'plaster', 0)
     mull(C, 'RG', rx0, rx1 - .3, ry + .9, z2 - .05, z3 - .4, 4); C.curtain('CurRR', rx0 + .1, rx1 - .4, ry + 1.4, z2, z3 - .42, 'sheer'); C.area((7.6, 3.6, z3 - .5), (0, 0, -1), 4, 3, 130 if dusk else 40)
     n = 34
-    for i in range(n): x = rx0 + .08 + i * (rx1 - .42 - rx0) / (n - 1); C.box('Fin%d' % i, x - .022, x + .022, ry + .05, ry + .25, z2 - .05, z3 - .4, 'wood', .004)
+    for i in range(n): x = rx0 + .08 + i * (rx1 - .42 - rx0) / (n - 1); C.box('Fin%d' % i, x - .022, x + .022, ry + .05, ry + .25, z2 - .05, z3 - .4, 'woodv', .004)
     # roof: parapet glass, pergola
     glassrail(C, 'RoofRail', fx0 + .2, fx1 - .1, fy + .5, zr, h=.95)
     for i in range(9): C.box('Perg%d' % i, -8.6 + i * .75, -8.5 + i * .75, 2, 7, zr + 2.5, zr + 2.68, 'wood', .006)
@@ -108,7 +108,7 @@ def build(light, stone='travertine'):
     C.box('BackWall', -15.5, 14.5, 14, 14.2, -.1, 2.4, 'plaster', .01)
     for a, b in ((-15.4, -1.2), (3.0, 4.4), (10.7, 14.4)):
         C.box('FrontWall%g' % a, a, b, -12.2, -12.0, -.1, .45, 'conc', .012); C.slabs('FrontStone%g' % a, 'xz', a, b, 0, .44, -12.2, 'stone', 1.2, .44, face=-1, thick=.03, match='random'); C.box('FrontCap%g' % a, a - .03, b + .03, -12.26, -11.96, .45, .5, 'dark', .008)
-    lawn = [(-15.3, -.1, -11.9, -7.0), (-15.3, -9.4, -7.0, 3), (2.1, 4.5, -11.9, -2.6), (-1.2, -.1, -7, -3), (10.5, 14.4, -11.9, 4)]
+    lawn = [(-15.3, -.1, -11.9, -7.0), (-15.3, -9.4, -7.0, 12), (2.1, 4.5, -11.9, -2.6), (-1.2, -.1, -7, -3), (10.5, 14.4, -11.9, 4)]
     C.lawn(lawn)
     for x, y0_, y1_ in ((-14.7, -11.4, 9), (13.9, -11.4, 9)):
         for i in range(int((y1_ - y0_) / .55)): C.place('shrub_02', (x + .25 * (i % 2), y0_ + i * .55, 0), i * 83, .62 + .12 * (i % 3), part=i)
