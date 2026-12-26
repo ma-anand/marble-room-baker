@@ -20,8 +20,7 @@ def build(light, stone='white'):
     tx, ty = -1.35, .75; C.loft('Tub', [(tx, ty, .0, .70, .30), (tx, ty, .02, .74, .33), (tx, ty, .3, .84, .40), (tx, ty, .55, .90, .44), (tx, ty, .575, .905, .443), (tx, ty, .58, .895, .433), (tx, ty, .572, .868, .408), (tx, ty, .5, .84, .39), (tx, ty, .25, .74, .32), (tx, ty, .13, .62, .24), (tx, ty, .11, .45, .15)], 'ceramic', p=2.7)
     C.loft('TubW', [(tx, ty, .30, .757, .333), (tx, ty, .43, .806, .368)], 'water', p=2.7)
     fx, fy = tx + .35, ty + .62; C.cyl('Tap', (fx, fy, .5), .016, 1.0, 'brass'); C.cyl('TapA', (fx, fy - .14, .99), .013, .30, 'brass', 32, 'y'); C.cyl('TapB', (fx, fy - .28, .965), .015, .05, 'brass'); C.cyl('TapF', (fx, fy, .008), .05, .016, 'brass'); C.cyl('TapH', (fx + .05, fy, .8), .012, .09, 'brass', 32, 'x')
-    C.box('Towel', tx - .93, tx - .55, ty - .455, ty - .435, .2, .60, 'towel', .008, 3); C.box('TowelT', tx - .93, tx - .55, ty - .455, ty - .36, .582, .60, 'towel', .008, 3)
-    C.place('side_table_tall_01', (tx - 1.15, ty + .55, 0), 0, height=.5); C.place('pachira_aquatica_01', (x0 + .55, y1 - .55, 0), 40, height=1.9)
+    C.place('side_table_tall_01', (tx - 1.15, ty + .55, 0), 0, height=.5); C.plant(x0 + .5, y1 - .5, 0, 2.0)
     # shower behind clear glass
     C.box('ShG', 1.05, 1.062, y1 - 1.75, y1 - .02, .01, 2.35, 'glass', .002); C.box('ShGt', 1.045, 1.067, y1 - 1.75, y1 - .02, 2.35, 2.375, 'brass', .002)
     C.box('Rain', 1.85, 2.2, y1 - 1.0, y1 - .65, 2.46, 2.472, 'brass', .004); C.cyl('RainP', (2.025, y1 - .825, 2.9), .011, .86, 'brass'); C.box('Mix', 1.88, 2.16, y1 - .022, y1 - .0, 1.05, 1.17, 'brass', .006); [C.cyl('Kn%d' % i, (1.95 + i * .14, y1 - .045, 1.11), .024, .05, 'brass', 48, 'y') for i in (0, 1)]
@@ -32,6 +31,6 @@ def build(light, stone='white'):
         C.cyl('BT%d' % k, (x1 - .06, yy, 1.10), .012, .13, 'brass', 32, 'x'); C.cyl('BT2%d' % k, (x1 - .115, yy, 1.10), .011, .13, 'brass', 32, 'x')
         for q, (r, m, d) in enumerate(((.42, 'led', .03), (.405, 'mirror', .045))): C.cyl('Mir%d%d' % (k, q), (x1 - d / 2, yy, 1.72), r, d, m, 128, 'x')
     C.place('potted_plant_04', (x1 - .28, -.88, .86), 0); C.box('Tw2', x1 - .5, x1 - .15, v0 + .1, v0 + .38, .86, .92, 'towel', .02, 4)
-    garden(C, x0, y0, y1); ex = .9 if C.dusk else 1.0
+    garden(C, x0, y0, y1); ex = .65 if C.dusk else .75
     C.view('hero', (.55, y0 + .3, 1.4), (-.35, y1, 1.5), 20, 8, exposure=ex); C.view('wide', (-2.6, y0 + .3, 1.45), (1.0, y1 - .5, 1.45), 20, 8, exposure=ex); C.view('vanity', (.6, .75, 1.45), (x1, -.75, 1.25), 24, 5, exposure=ex); C.view('pano', (.15, -.75, 1.5), (-.2, y1, 1.5), pano=True, exposure=ex)
     return C

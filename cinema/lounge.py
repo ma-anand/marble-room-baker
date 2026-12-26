@@ -1,12 +1,12 @@
 # Double-height marble living hall: book-matched feature wall, polished marble floor, brass ring chandelier.
 import math
 from cine import Cine
-from villa import STONES, down, mull, glassrail
+from villa import slab, down, mull
 
 
 def build(light, stone='goldonyx'):
     C = Cine(light); dusk = C.dusk; W, D, H = 9.6, 8.0, 5.6; x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
-    C.pbr('stone', *STONES[stone][:2], polish=STONES[stone][2]); C.pbr('floor', 'Marble019', 2.6, polish=.045); C.pbr('dark', 'Marble016', 2.4, polish=.05)
+    slab(C, stone); C.pbr('floor', 'Marble019', 2.6, polish=.045); C.pbr('dark', 'Marble016', 2.4, polish=.05)
     C.pbr('wood', 'Wood049', 1.6, tint=(1, .86, .72)); C.pbr('rug', 'curly_teddy_natural', .7, normal=1.6); C.pbr('lawnbed', 'leafy_grass', 2.0, val=.6); C.pbr('sofaf', 'curly_teddy_natural', .5, sat=.55, val=1.15, normal=.7)
     C.plain('black', (.018, .017, .016), .3, .9); C.plain('brass', (.80, .56, .25), .18, 1); C.plain('ceil', (.88, .87, .85), .85); C.plain('plaster', (.80, .785, .75), .85, bump=.3, bump_scale=90); C.plain('screen', (.006, .006, .008), .08)
     C.plain('led', (1, .66, .34), emit=16); C.plain('lamp', (1, .76, .48), emit=45); C.plain('ring', (1, .78, .52), emit=26); C.glass(); C.sheer()
@@ -43,7 +43,7 @@ def build(light, stone='goldonyx'):
     sofa(C, 0, -1.75, 3.1, 0); sofa(C, -2.65, .15, 2.1, -90); C.place('modern_arm_chair_01', (2.35, .75, .02), -62); C.place('modern_arm_chair_01', (2.4, -.55, .02), -105)
     C.box('CT', -.95, .75, -.45, .5, .30, .345, 'stone', .012, 4); [C.box('CTl%d' % i, a, a + .05, -.32, .37, .022, .30, 'brass', .004) for i, a in enumerate((-.7, .45))]; C.cyl('CT2', (.95, .55, .24), .34, .035, 'dark', 96); C.cyl('CT2l', (.95, .55, .12), .03, .22, 'brass')
     C.place('decorative_book_set_01', (-.5, .05, .345), 25); C.place('brass_goblets', (.95, .55, .26), 0); C.place('ceramic_vase_01', (.35, .15, .345), 0, height=.24)
-    C.place('pachira_aquatica_01', (-4.0, 3.0, 0), 20, height=2.5); C.place('potted_plant_01', (4.2, 3.1, 0), 10, 1.15); C.place('side_table_tall_01', (3.4, -1.6, 0), 0)
+    C.plain('ceramic', (.80, .78, .74), .35); C.plant(-4.0, 3.0, 0, 2.6, .24); C.plant(4.25, 3.15, 0, 1.9, .2, part=1); C.place('side_table_tall_01', (3.4, -1.6, 0), 0)
     # outside
     C.box('Earth', -60, x0 - 2.2, -40, 40, -.3, -.08, 'lawnbed', 0); C.slabs('Terr', 'xy', x0 - 2.2, x0 - .05, y0 - 2, y1 + 2, -.05, 'floor', 1.1, 1.2, match='random')
     C.lawn([(-14, x0 - 2.25, -7, 9)])
@@ -51,7 +51,7 @@ def build(light, stone='goldonyx'):
     for i in range(12): C.place('shrub_02', (-9.3 - .3 * (i % 3), -5 + i * 1.0, 0), i * 50, .4, part=i)
     if dusk: C.sky('belfast_sunset_puresky', 200, .5)
     else: C.sky('kloofendal_48d_partly_cloudy_puresky', 60, .8); C.sun((.80, .25, -.55), 5);
-    ex = .75 if dusk else 1.0
+    ex = .6 if dusk else .85
     C.view('hero', (1.2, y0 + .35, 1.45), (-.25, y1, 2.15), 20, 8, exposure=ex); C.view('wide', (4.3, -3.6, 1.55), (-1.6, 2.6, 2.0), 19, 8, exposure=ex); C.view('stone', (1.9, .9, 1.35), (-.6, y1, 1.75), 32, 2.8, exposure=ex)
     C.view('floor', (3.2, -3.3, .55), (-.8, 1.6, .7), 24, 3.5, exposure=ex); C.view('pano', (1.6, -1.0 + .3, 1.55), (0, y1, 1.55), pano=True, exposure=ex)
     return C

@@ -31,10 +31,28 @@ def build(light, stone='white'):
     # island: 60 mm mitred top that runs down both ends
     a, b, c, e = -1.75, 1.55, -.75, .4; C.box('IsTop', a, b, c, e, .86, .92, 'stone', .004, 3); [C.box('IsEnd%d' % i, q, q + .06, c, e, 0, .861, 'stone', .004, 3) for i, q in enumerate((a, b - .06))]
     C.box('IsBody', a + .06, b - .06, c + .32, e - .03, .08, .86, 'wood', .002); [C.box('IsG%d' % i, a + .06 + (b - a - .12) * i / 12, a + .066 + (b - a - .12) * i / 12, c + .313, c + .321, .08, .86, 'black', 0) for i in range(1, 12)]; C.box('IsL', a + .08, b - .08, c + .30, c + .312, .845, .858, 'led', 0); C.box('IsP', a + .1, b - .1, c + .36, e - .07, 0, .08, 'black', 0)
-    for i in range(3): C.place('bar_chair_round_01', (-1.0 + i * .9, c - .12, 0), 180 + i * 7 - 7, height=.98)
+    for i in range(3): stool(C, -1.0 + i * .9, c - .16)
     for i in range(3):
-        x = -1.0 + i * .9; C.loft('Pen%d' % i, [(x, -.18, 1.80, .11, .11), (x, -.18, 1.83, .135, .135), (x, -.18, 1.93, .15, .15), (x, -.18, 2.03, .135, .135), (x, -.18, 2.07, .08, .08), (x, -.18, 2.08, .03, .03)], 'opal', p=2); C.cyl('PenC%d' % i, (x, -.18, 2.10), .034, .06, 'brass'); C.cyl('PenW%d' % i, (x, -.18, (2.12 + H) / 2), .003, H - 2.12, 'black', 12)
-    C.place('wooden_bowl_01', (.75, -.1, .92), 20, 1.2); C.place('ceramic_vase_01', (-1.2, .05, .92), 0, height=.3); C.place('decorative_book_set_01', (-.4, .1, .92), 80); C.place('pachira_aquatica_01', (x0 + .6, y1 - 1.2, 0), 10, height=2.1)
-    garden(C, x0, y0, y1); ex = .9 if C.dusk else 1.0
+        x = -1.0 + i * .9; C.loft('Pen%d' % i, [(x, -.18, 1.945 - .15 * math.cos(math.pi * q / 24), max(.004, .15 * math.sin(math.pi * q / 24)), max(.004, .15 * math.sin(math.pi * q / 24))) for q in range(25)], 'opal', p=2); C.cyl('PenC%d' % i, (x, -.18, 2.10), .034, .06, 'brass'); C.cyl('PenW%d' % i, (x, -.18, (2.12 + H) / 2), .003, H - 2.12, 'black', 12)
+    C.place('wooden_bowl_01', (.75, -.1, .92), 20, 1.2); C.place('ceramic_vase_01', (-1.2, .05, .92), 0, height=.3); C.place('decorative_book_set_01', (-.4, .1, .92), 80); C.plant(x0 + .5, y0 + 1.5, 0, 2.0)
+    garden(C, x0, y0, y1, H); ex = .7 if C.dusk else .8
     C.view('hero', (1.9, y0 + .3, 1.45), (-.55, y1, 1.35), 21, 8, exposure=ex); C.view('front', (-.1, y0 + .25, 1.4), (-.1, y1, 1.4), 20, 8, exposure=ex); C.view('stone', (2.5, -1.7, 1.45), (.1, .1, .95), 32, 2.8, exposure=ex); C.view('pano', (1.9, -1.5, 1.5), (-.3, y1, 1.5), pano=True, exposure=ex)
     return C
+
+
+def stool(C, x, y):
+    """counter stool: soft round seat, low curved back, slim brass legs"""
+    C.pbr('sofaf', 'curly_teddy_natural', .5, sat=.55, val=1.15, normal=.7)
+    C.loft('Seat', [(x, y, .60, .17, .17), (x, y, .605, .19, .19), (x, y, .635, .205, .205), (x, y, .67, .20, .20), (x, y, .685, .17, .17), (x, y, .69, .10, .10)], 'sofaf', p=2)
+    import bmesh
+    bm = bmesh.new(); R = []
+    for i in range(41):
+        t = math.pi * (1.08 + .84 * i / 40); e = min(1, min(i, 40 - i) / 5 + .25); q = []
+        for k in range(12): a = 2 * math.pi * k / 12; r = .222 + .024 * e * math.cos(a); q.append(bm.verts.new((x + r * math.cos(t), y + r * math.sin(t), .80 + .085 * e * math.sin(a))))
+        R.append(q)
+    for u, v in zip(R, R[1:]):
+        for k in range(12): bm.faces.new((u[k], u[(k + 1) % 12], v[(k + 1) % 12], v[k]))
+    bm.faces.new(R[0]); bm.faces.new(R[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); C._obj('SBk', bm, 'sofaf', smooth=True)
+    for sx in (-1, 1):
+        for sy in (-1, 1): C.cyl('Lg', (x + sx * .15, y + sy * .15, .31 if sy > 0 else .36), .009, .62 if sy > 0 else .72, 'brass', 24)
+    for sx in (-1, 1): C.cyl('Lr', (x + sx * .15, y, .22), .007, .30, 'brass', 20, 'y'); C.cyl('Lq', (x, y + sx * .15, .22), .007, .30, 'brass', 20, 'x')

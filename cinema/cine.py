@@ -80,7 +80,9 @@ class Cine:
         c = nt.nodes.new('ShaderNodeTexCoord'); n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 0.55
         b = nt.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value = 0.04; b.inputs['Distance'].default_value = 0.02          # real panes are never perfectly flat
         L.new(c.outputs['Object'], n.inputs['Vector']); L.new(n.outputs[0], b.inputs['Height']); L.new(b.outputs[0], g.inputs['Normal'])
-        L.new(fr.outputs[0], mx.inputs[0]); L.new(t.outputs[0], mx.inputs[1]); L.new(g.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], o.inputs[0])
+        ge = nt.nodes.new('ShaderNodeNewGeometry'); iv = nt.nodes.new('ShaderNodeMath'); iv.operation = 'SUBTRACT'; iv.inputs[0].default_value = 1; L.new(ge.outputs['Backfacing'], iv.inputs[1])
+        mu = nt.nodes.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; L.new(fr.outputs[0], mu.inputs[0]); L.new(iv.outputs[0], mu.inputs[1])        # only the outer face mirrors: the inner face would turn black at an angle
+        L.new(mu.outputs[0], mx.inputs[0]); L.new(t.outputs[0], mx.inputs[1]); L.new(g.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], o.inputs[0])
         s.M[name] = m; return m
 
     def water(s):
@@ -206,6 +208,12 @@ class Cine:
         for o, M in parts:
             q = bpy.data.objects.new(o.name, o.data); q.matrix_world = T @ M; s.scn.collection.objects.link(q); r.append(q)
         return r
+
+    def plant(s, x, y, z, h, r=.2, mat='ceramic', key='pachira_aquatica_01', part=0):
+        """a plant in a round pot with soil"""
+        s.plain('earth', (.035, .024, .016), .95, bump=.8); ph = r * 1.75
+        s.loft('Pot', [(x, y, z, r * .72, r * .72), (x, y, z + .02, r * .78, r * .78), (x, y, z + ph * .6, r * .98, r * .98), (x, y, z + ph, r, r), (x, y, z + ph + .004, r * .985, r * .985), (x, y, z + ph, r * .93, r * .93), (x, y, z + ph - .05, r * .92, r * .92)], mat, p=2)
+        s.cyl('Soil', (x, y, z + ph - .045), r * .925, .02, 'earth', 64); s.place(key, (x, y, z + ph - .04), s.rnd.uniform(0, 360), height=h - ph, part=part)
 
     def scatter(s, key, areas, n, smin=.8, smax=1.3, avoid=(), hgt=None):
         """many small plants (memory is shared, so thousands are fine). areas / avoid = [(x0, x1, y0, y1)]"""
