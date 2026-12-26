@@ -385,3 +385,7 @@ SCENES = {
  'tv_panel': (lambda l: tvwall(l, 'panel'), 'TV wall', 'Tall panels', ('Console and table', 'Middle panel', 'Side panels', 'Floor')), 'tv_frame': (lambda l: tvwall(l, 'frame'), 'TV wall', 'Stone frame', ('Frame and table', 'Inside panel', 'Wall', 'Floor')),
  'parking': (parking, 'Parking', 'Covered, stone pillars', ('Pillars', 'Wall', 'Floor')),
 }
+
+import sys; sys.modules.setdefault("home", sys.modules[__name__])
+from bright import BRIGHT          # the daylight rooms
+SCENES.update(BRIGHT)
