@@ -1,0 +1,45 @@
+name: cinema
+# Film-quality stills and 360 pictures. Every picture is its own job, up to 20 machines at once.
+# shots: scene:light:view:stone, comma separated, e.g. villa:dusk:hero:-,lounge:day:pano:statuario
+on:
+  workflow_dispatch:
+    inputs:
+      shots:   {description: 'scene:light:view:stone (comma list)', required: true}
+      width:   {description: 'picture width (3840 = 4K, 8192 = 360)', default: '960'}
+      samples: {description: 'samples per pixel', default: '48'}
+permissions: {contents: read}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {m: '${{ steps.m.outputs.m }}'}
+    steps:
+      - id: m
+        env: {SHOTS: '${{ inputs.shots }}'}
+        run: python3 -c "import os,json;print('m='+json.dumps([dict(zip(('scene','light','view','stone'),x.strip().split(':'))) for x in os.environ['SHOTS'].split(',') if x.strip()]))" >> "$GITHUB_OUTPUT"
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - {id: c, uses: actions/cache@v4, with: {path: assets, key: "cine-assets-${{ hashFiles('cinema/needs.json') }}", lookup-only: true}}
+      - if: steps.c.outputs.cache-hit != 'true'
+        run: python3 cinema/assets.py && du -sh assets
+  shoot:
+    needs: [plan, assets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: {fail-fast: false, matrix: {s: '${{ fromJson(needs.plan.outputs.m) }}'}}
+    name: ${{ matrix.s.scene }}_${{ matrix.s.light }}_${{ matrix.s.view }}_${{ matrix.s.stone }}
+    env: {N: '${{ matrix.s.scene }}_${{ matrix.s.light }}_${{ matrix.s.view }}_${{ matrix.s.stone }}', W: '${{ inputs.width }}', SPP: '${{ inputs.samples }}', ASSETS: '${{ github.workspace }}/assets'}
+    steps:
+      - uses: actions/checkout@v4
+      - {uses: actions/cache/restore@v4, with: {path: assets, key: "cine-assets-${{ hashFiles('cinema/needs.json') }}"}}
+      - {id: cb, uses: actions/cache@v4, with: {path: ~/blender, key: blender-4.5.18-linux-x64}}
+      - if: steps.cb.outputs.cache-hit != 'true'
+        run: curl -sL https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz | tar xJ -C ~ && mv ~/blender-4.5.18-linux-x64 ~/blender
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxrender1 libxxf86vm1 libxfixes3 > /dev/null
+      - name: Render
+        run: |
+          mkdir -p out; sudo fallocate -l 12G /mnt/sw && sudo chmod 600 /mnt/sw && sudo mkswap /mnt/sw > /dev/null && sudo swapon /mnt/sw || true
+          ~/blender/blender -b --factory-startup -t 0 --python-exit-code 1 --python cinema/shoot.py -- ${{ matrix.s.scene }} ${{ matrix.s.light }} ${{ matrix.s.view }} "${{ matrix.s.stone }}" $W $SPP "out/$N.jpg" > r.log 2>&1 || (tail -40 r.log; exit 1)
+          grep -E "MISSING|TRIS|DONE|Error|Time:|Peak" r.log | tail -8; test -s "out/$N.jpg"
+      - {uses: actions/upload-artifact@v4, with: {name: '${{ env.N }}', path: out/, retention-days: 30}}
