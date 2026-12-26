@@ -4,11 +4,11 @@ from cine import Cine
 from villa import STONES, down, mull, glassrail
 
 
-def build(light, stone='calacatta'):
+def build(light, stone='goldonyx'):
     C = Cine(light); dusk = C.dusk; W, D, H = 9.6, 8.0, 5.6; x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
-    C.pbr('stone', *STONES[stone][:2], polish=STONES[stone][2]); C.pbr('floor', 'Marble012', 2.6, polish=.045); C.pbr('dark', 'Marble016', 2.4, polish=.05)
-    C.pbr('plaster', 'white_plaster_02', 3.0, val=1.12, sat=.5, normal=.4); C.pbr('wood', 'Wood049', 1.6, tint=(1, .86, .72)); C.pbr('rug', 'curly_teddy_natural', .7, normal=1.6); C.pbr('lawnbed', 'leafy_grass', 2.0, val=.6); C.pbr('sofaf', 'rough_linen', .45)
-    C.plain('black', (.018, .017, .016), .3, .9); C.plain('brass', (.80, .56, .25), .18, 1); C.plain('ceil', (.88, .87, .85), .85); C.plain('screen', (.006, .006, .008), .08)
+    C.pbr('stone', *STONES[stone][:2], polish=STONES[stone][2]); C.pbr('floor', 'Marble019', 2.6, polish=.045); C.pbr('dark', 'Marble016', 2.4, polish=.05)
+    C.pbr('wood', 'Wood049', 1.6, tint=(1, .86, .72)); C.pbr('rug', 'curly_teddy_natural', .7, normal=1.6); C.pbr('lawnbed', 'leafy_grass', 2.0, val=.6); C.pbr('sofaf', 'curly_teddy_natural', .5, sat=.55, val=1.15, normal=.7)
+    C.plain('black', (.018, .017, .016), .3, .9); C.plain('brass', (.80, .56, .25), .18, 1); C.plain('ceil', (.88, .87, .85), .85); C.plain('plaster', (.80, .785, .75), .85, bump=.3, bump_scale=90); C.plain('screen', (.006, .006, .008), .08)
     C.plain('led', (1, .66, .34), emit=16); C.plain('lamp', (1, .76, .48), emit=45); C.plain('ring', (1, .78, .52), emit=26); C.glass(); C.sheer()
     C.slabs('Floor', 'xy', x0, x1, y0, y1, -.03, 'floor', 1.2, 2.0, thick=.03, gap=.0015, match='random')
     # back wall: book-matched slabs from floor to ceiling, brass inlays, dark marble sides with wood fins
@@ -46,22 +46,22 @@ def build(light, stone='calacatta'):
     C.place('pachira_aquatica_01', (-4.0, 3.0, 0), 20, height=2.5); C.place('potted_plant_01', (4.2, 3.1, 0), 10, 1.15); C.place('side_table_tall_01', (3.4, -1.6, 0), 0)
     # outside
     C.box('Earth', -60, x0 - 2.2, -40, 40, -.3, -.08, 'lawnbed', 0); C.slabs('Terr', 'xy', x0 - 2.2, x0 - .05, y0 - 2, y1 + 2, -.05, 'floor', 1.1, 1.2, match='random')
-    C.scatter('grass_bermuda_01', [(-13, x0 - 2.3, -7, 9)], 1500, .55, 1)
+    C.lawn([(-14, x0 - 2.25, -7, 9)])
     C.place('island_tree_01', (-11.5, 3.5, 0), 30, height=8); C.place('tree_small_02', (-9.6, -1.4, 0), 0, height=4.8); C.place('jacaranda_tree', (-24, 6, 0), 0, height=15); C.place('island_tree_02', (-17, -5, 0), 0, height=8)
     for i in range(12): C.place('shrub_02', (-9.3 - .3 * (i % 3), -5 + i * 1.0, 0), i * 50, .4, part=i)
     if dusk: C.sky('belfast_sunset_puresky', 200, .5)
-    else: C.sky('kloofendal_48d_partly_cloudy_puresky', 60, .8); C.sun((.80, .25, -.55), 5); C.area((x0 - .3, 0, 2.7), (1, 0, 0), D, 5, 260, (.86, .93, 1))
-    ex = .75 if dusk else .55
+    else: C.sky('kloofendal_48d_partly_cloudy_puresky', 60, .8); C.sun((.80, .25, -.55), 5);
+    ex = .75 if dusk else 1.0
     C.view('hero', (1.2, y0 + .35, 1.45), (-.25, y1, 2.15), 20, 8, exposure=ex); C.view('wide', (4.3, -3.6, 1.55), (-1.6, 2.6, 2.0), 19, 8, exposure=ex); C.view('stone', (1.9, .9, 1.35), (-.6, y1, 1.75), 32, 2.8, exposure=ex)
     C.view('floor', (3.2, -3.3, .55), (-.8, 1.6, .7), 24, 3.5, exposure=ex); C.view('pano', (1.6, -1.0 + .3, 1.55), (0, y1, 1.55), pano=True, exposure=ex)
     return C
 
 
-def sofa(C, x, y, L, rot):
+def sofa(C, x, y, L, rot, z=.02):
     """a low modern sofa with soft, slightly uneven cushions"""
     import bpy, bmesh
     from mathutils import Matrix, Vector
-    T = Matrix.Translation((x, y, .02)) @ Matrix.Rotation(math.radians(rot), 4, 'Z'); D = .98; parts = []
+    T = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(rot), 4, 'Z'); D = .98; parts = []
     def cush(n, a, b, c, d, e, f, r=.07, puff=.035):
         o = C.box(n, a, b, c, d, e, f, 'sofaf', r, 5); me = o.data; cx, cy, cz = (a + b) / 2, (c + d) / 2, (e + f) / 2
         o.modifiers.new('s', 'SUBSURF').levels = 2; o.modifiers['s'].render_levels = 2; o.modifiers['s'].subdivision_type = 'SIMPLE'

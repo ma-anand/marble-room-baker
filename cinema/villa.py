@@ -2,19 +2,21 @@
 import math
 from cine import Cine
 
-STONES = {   # what the shop sells -> scanned material, size of one picture in metres, polish
-    'statuario': ('Marble012', 2.6, .06), 'calacatta': ('Marble006', 2.6, .06), 'travertine': ('Travertine009', 2.0, None),
-    'black': ('Marble016', 2.4, .05), 'onyx': ('Onyx013', 2.2, .05), 'granite': ('Granite002A', 1.2, .10),
+STONES = {   # stone -> scanned material, size of one picture in metres, polish (roughness; None = as scanned)
+    'white': ('Marble012', 2.6, .055), 'cream': ('Marble014', 2.6, .055), 'black': ('Marble016', 2.4, .05), 'blue': ('Marble023', 2.4, .05), 'golden': ('Marble008', 2.6, .055), 'brown': ('Marble022', 2.4, .06),
+    'travertine': ('Travertine009', 2.0, None), 'goldonyx': ('Onyx003', 2.4, .045), 'whiteonyx': ('Onyx015', 2.4, .045), 'blackonyx': ('Onyx013', 2.4, .045), 'redonyx': ('Onyx010', 2.4, .045),
+    'granite': ('Granite002A', 1.2, .09), 'browngranite': ('Granite004A', 1.2, .09),
 }
 
 
 def build(light, stone='travertine'):
+    from lounge import sofa
     C = Cine(light); dusk = C.dusk
     # ---- materials
-    C.pbr('stone', *STONES[stone][:2], polish=STONES[stone][2]); C.pbr('floor', 'Marble012', 2.6, polish=.05); C.pbr('dark', 'Granite002A', 1.2, polish=.16)
+    C.pbr('stone', *STONES[stone][:2], polish=STONES[stone][2]); C.pbr('floor', 'Marble019', 2.6, polish=.06); C.pbr('dark', 'Granite002A', 1.2, polish=.16)
     C.pbr('tv', 'Marble016', 2.4, polish=.05)
-    C.pbr('plaster', 'white_plaster_02', 3.0, val=1.12, sat=.5, normal=.6); C.pbr('wood', 'Wood049', 1.6, tint=(1, .86, .72)); C.pbr('pave', 'granite_tile_04', 2.0)
-    C.pbr('road', 'asphalt_02', 3.0); C.pbr('soil', 'brown_mud_leaves_01', 2.0); C.pbr('lawnbed', 'leafy_grass', 2.0, val=.6); C.pbr('sofaf', 'rough_linen', .5)
+    C.plain('plaster', (.80, .785, .75), .82, bump=.35, bump_scale=90); C.pbr('wood', 'Wood049', 1.6, tint=(1, .86, .72)); C.pbr('pave', 'granite_tile_04', 2.0)
+    C.pbr('road', 'asphalt_02', 3.0); C.pbr('lawnbed', 'leafy_grass', 2.0, val=.55); C.pbr('sofaf', 'curly_teddy_natural', .5, sat=.55, val=1.15, normal=.7)
     C.plain('black', (.018, .017, .016), .32, .9); C.plain('brass', (.78, .55, .25), .22, 1); C.plain('ceil', (.86, .85, .83), .8); C.plain('conc', (.42, .41, .39), .75, bump=.25)
     C.plain('led', (1, .66, .34), emit=22 if dusk else 6); C.plain('lamp', (1, .74, .45), emit=60 if dusk else 14); C.plain('pool', (.02, .10, .12), .12)
     C.glass(); C.water(); C.sheer()
@@ -49,7 +51,7 @@ def build(light, stone='travertine'):
     C.box('Console', -6.2, -3.4, ly1 - .5, ly1 - .05, z0 + .3, z0 + .55, 'wood')
     mull(C, 'LG', lx0, lx1, ly0, z0, z1 - .1, 5); mull(C, 'LS', ly0, ly0 + 4, lx0 - .1, z0, z1 - .1, 2, 'y')
     C.curtain('CurL', lx0 + .15, lx0 + 1.5, ly0 + .35, z0 + .02, z1 - .14, 'sheer'); C.curtain('CurR', lx1 - 1.3, lx1 - .1, ly0 + .35, z0 + .02, z1 - .14, 'sheer')
-    C.place('sofa_03', (-4.8, 3.3, z0), 180); C.place('modern_arm_chair_01', (-7.3, 5.2, z0), 80); C.place('modern_arm_chair_01', (-2.3, 5.2, z0), -80); C.place('modern_coffee_table_01', (-4.8, 5.2, z0), 0)
+    sofa(C, -4.8, 3.2, 3.0, 0, z0); C.place('modern_arm_chair_01', (-7.3, 5.2, z0), 80); C.place('modern_arm_chair_01', (-2.3, 5.2, z0), -80); C.place('modern_coffee_table_01', (-4.8, 5.2, z0), 0)
     C.place('Chandelier_03', (-4.8, 4.6, z1 - 1.3), 0, height=1.15); C.place('pachira_aquatica_01', (-8.1, 7.6, z0), 20, height=2.1); C.place('ceramic_vase_02', (-3.9, ly1 - .28, z0 + .55), 0)
     for x in (-7.6, -5.7, -3.8, -1.7):
         for y in (1.9, 7.4): down(C, x, y, z1 - .12, 55 if dusk else 30)
@@ -105,9 +107,13 @@ def build(light, stone='travertine'):
     for x in (-15.5, 14.5): C.box('SideWall%g' % x, x - .1, x + .1, -12.2, 14, -.1, 1.9, 'plaster', .01)
     C.box('BackWall', -15.5, 14.5, 14, 14.2, -.1, 2.4, 'plaster', .01)
     for a, b in ((-15.4, -1.2), (3.0, 4.4), (10.7, 14.4)):
-        C.box('FrontWall%g' % a, a, b, -12.2, -12.0, -.1, .75, 'conc', .012); C.slabs('FrontStone%g' % a, 'xz', a, b, 0, .74, -12.2, 'stone', 1.2, .74, face=-1, thick=.03, match='random'); C.box('FrontCap%g' % a, a - .03, b + .03, -12.26, -11.96, .75, .8, 'dark', .008)
+        C.box('FrontWall%g' % a, a, b, -12.2, -12.0, -.1, .45, 'conc', .012); C.slabs('FrontStone%g' % a, 'xz', a, b, 0, .44, -12.2, 'stone', 1.2, .44, face=-1, thick=.03, match='random'); C.box('FrontCap%g' % a, a - .03, b + .03, -12.26, -11.96, .45, .5, 'dark', .008)
     lawn = [(-15.3, -.1, -11.9, -7.0), (-15.3, -9.4, -7.0, 3), (2.1, 4.5, -11.9, -2.6), (-1.2, -.1, -7, -3), (10.5, 14.4, -11.9, 4)]
-    C.scatter('grass_bermuda_01', lawn, 5200, .55, 1.0); C.scatter('grass_medium_01', lawn, 900, .10, .22)
+    C.lawn(lawn)
+    for x, y0_, y1_ in ((-14.7, -11.4, 9), (13.9, -11.4, 9)):
+        for i in range(int((y1_ - y0_) / .55)): C.place('shrub_02', (x + .25 * (i % 2), y0_ + i * .55, 0), i * 83, .62 + .12 * (i % 3), part=i)
+    for i in range(5): C.place('shrub_02', (3.05 + i * .17, -1.1, z0 + .3), i * 70, .22, part=i)
+    for i in range(9): C.place('jacaranda_tree' if i % 3 == 0 else 'island_tree_02', (-36 + i * 9, 30 + 5 * (i % 2), 0), i * 47, height=11 + 2 * (i % 3))
     for i in range(22): C.place('shrub_02', (-14.9 + (i % 11) * 1.05 * .55, -11.4 + (i // 11) * .5, 0), i * 57, .32 + .1 * (i % 3), part=i)
     for i in range(16): C.place('shrub_04', (3.0 + .25 * (i % 5), -11.2 + i * .53, 0), i * 77, 1.1, part=i); C.place('fern_02', (-9.9 - .35 * (i % 3), -5.8 + i * .55, 0), i * 61, .8, part=i)
     for i in range(14): C.place('anthurium_botany_01', (11.0 + .4 * (i % 3), -8 + i * .75, 0), i * 41, 1.2, part=i)
@@ -123,7 +129,7 @@ def build(light, stone='travertine'):
     else:
         C.sky('kloofendal_48d_partly_cloudy_puresky', 215, .55); C.sun((.55, .75, -.62), 3.4)
 
-    ex = 1.0 if dusk else .15
+    ex = 1.0 if dusk else .75
     C.view('hero', (-9.5, -17.5, 1.55), (-.4, 0, 3.55), 25, 9, exposure=ex); C.view('front', (.9, -20.5, 1.6), (.7, 0, 3.9), 27, 9, exposure=ex)
     C.view('entry', (-2.6, -6.6, 1.5), (1.9, 1.5, 2.7), 24, 6, exposure=ex); C.view('pool', (-11.4, -8.2, .75), (-2.5, .5, 2.9), 26, 5, exposure=ex)
     C.view('stone', (.9, -3.9, 1.6), (3.3, -.2, 2.5), 35, 2.8, exposure=ex); C.view('pano', (-.4, -8.0, 1.6), (1.2, 0, 1.6), pano=True, exposure=ex)

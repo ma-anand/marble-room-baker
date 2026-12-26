@@ -127,6 +127,17 @@ class Cine:
             for j in range(n): bm.faces.new((vs[i][j], vs[(i + 1) % seg][j], vs[(i + 1) % seg][(j + 1) % n], vs[i][(j + 1) % n]))
         return s._obj(name, bm, mat, smooth=True)
 
+    def loft(s, name, rings, mat, seg=96, p=2.4):
+        """rounded shell through rings (cx, cy, z, half width x, half width y); p = 2 oval ... 4 rounded rectangle"""
+        bm = bmesh.new(); R = []
+        for cx, cy, z, a, b in rings:
+            q = []
+            for i in range(seg): t = 2 * math.pi * i / seg; c, d = math.cos(t), math.sin(t); q.append(bm.verts.new((cx + a * math.copysign(abs(c) ** (2 / p), c), cy + b * math.copysign(abs(d) ** (2 / p), d), z)))
+            R.append(q)
+        for u, v in zip(R, R[1:]):
+            for i in range(seg): bm.faces.new((u[i], u[(i + 1) % seg], v[(i + 1) % seg], v[i]))
+        bm.faces.new(list(reversed(R[0]))); bm.faces.new(R[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return s._obj(name, bm, mat, smooth=True)
+
     def slabs(s, name, plane, a0, a1, b0, b1, at, mat, sw=1.2, sh=2.4, thick=0.02, gap=0.003, face=1, match='book', tex=2.4, holes=()):
         """stone laid piece by piece. plane 'xz' = a wall facing y (face -1 = towards -y), 'yz' = a wall facing x, 'xy' = a floor.
         match: 'book' mirrors every second slab (veins meet at the joint), 'random' takes a new part of the block for each piece"""
@@ -207,6 +218,31 @@ class Cine:
                 if any(a[0] < x < a[1] and a[2] < y < a[3] for a in avoid): continue
                 sc = s.rnd.uniform(smin, smax)
                 s.place(key, (x, y, -0.01), s.rnd.uniform(0, 360), sc, height=hgt * sc if hgt else None, part=s.rnd.randrange(len(parts)))
+
+    def lawn(s, areas, avoid=(), step=.36, h=.055):
+        """a mown lawn, blade by blade: eight different patches of about 1100 blades each, turned and mixed"""
+        if 'blade' not in s.M:
+            m = s.plain('blade', (.09, .17, .025), .5); nt = m.node_tree; p = nt.nodes['Principled BSDF']; L = nt.links
+            oi = nt.nodes.new('ShaderNodeObjectInfo'); at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'tone'; g = nt.nodes.new('ShaderNodeTexCoord')
+            n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = .5; ge = nt.nodes.new('ShaderNodeNewGeometry'); L.new(ge.outputs['Position'], n.inputs['Vector'])
+            a = nt.nodes.new('ShaderNodeMath'); a.operation = 'MULTIPLY_ADD'; L.new(at.outputs['Fac'], a.inputs[0]); a.inputs[1].default_value = .65; L.new(n.outputs[0], a.inputs[2])
+            r = nt.nodes.new('ShaderNodeValToRGB'); e = r.color_ramp.elements; e[0].position = .3; e[0].color = (.028, .075, .012, 1); e[1].position = 1.05; e[1].color = (.17, .24, .05, 1); q = e.new(.65); q.color = (.075, .155, .025, 1)
+            L.new(a.outputs[0], r.inputs[0]); L.new(r.outputs[0], p.inputs['Base Color']); p.inputs['Subsurface Weight'].default_value = 0
+            t = nt.nodes.new('ShaderNodeBsdfTranslucent'); L.new(r.outputs[0], t.inputs[0]); x = nt.nodes.new('ShaderNodeMixShader'); x.inputs[0].default_value = .35; L.new(p.outputs[0], x.inputs[1]); L.new(t.outputs[0], x.inputs[2]); L.new(x.outputs[0], nt.nodes['Material Output'].inputs[0])
+            s.patch = []
+            for k in range(8):
+                V, F, tone = [], [], []; w = step * 1.35
+                for _ in range(1100):
+                    x0, y0, a = s.rnd.uniform(-w / 2, w / 2), s.rnd.uniform(-w / 2, w / 2), s.rnd.uniform(0, 6.283); hh = h * s.rnd.uniform(.55, 1.25); b = s.rnd.uniform(.1, .75) * hh; c, d = math.cos(a), math.sin(a); wd = s.rnd.uniform(.0016, .003); n0 = len(V); tn = s.rnd.random()
+                    for f, ww in ((0, 1), (.55, .8)): V += [(x0 + c * b * f * f - d * wd * ww, y0 + d * b * f * f + c * wd * ww, hh * f), (x0 + c * b * f * f + d * wd * ww, y0 + d * b * f * f - c * wd * ww, hh * f)]
+                    V.append((x0 + c * b, y0 + d * b, hh * .97)); F += [(n0, n0 + 1, n0 + 3, n0 + 2), (n0 + 2, n0 + 3, n0 + 4)]; tone += [tn] * 5
+                me = bpy.data.meshes.new('patch%d' % k); me.from_pydata(V, [], F); at_ = me.attributes.new('tone', 'FLOAT', 'POINT'); at_.data.foreach_set('value', tone); me.materials.append(m); s.patch.append(me)
+        for x0, x1, y0, y1 in areas:
+            for i in range(int((x1 - x0) / step) + 1):
+                for j in range(int((y1 - y0) / step) + 1):
+                    x, y = x0 + (i + .5) * step + s.rnd.uniform(-.05, .05), y0 + (j + .5) * step + s.rnd.uniform(-.05, .05)
+                    if x > x1 - .1 or y > y1 - .1 or any(a[0] - .2 < x < a[1] + .2 and a[2] - .2 < y < a[3] + .2 for a in avoid): continue
+                    o = bpy.data.objects.new('g', s.rnd.choice(s.patch)); o.location = (x, y, -.055); o.rotation_euler = (0, 0, s.rnd.uniform(0, 6.283)); o.scale = (1, 1, s.rnd.uniform(.85, 1.2)); s.scn.collection.objects.link(o)
 
     # ------------------------------------------------------------ light
     def sky(s, name, rot=0.0, strength=1.0):
