@@ -306,7 +306,9 @@ class Cine:
         for l in list(i.links): nt.links.remove(l)
         i.default_value = (a, a, a, 1); s.sharp = True
 
-    def stone_map(s, key, out, w, h):
+    def home_map(s, *a): s.stone_map(*a, ids=True)          # four stones m1 .. m4: blue = number / 4
+
+    def stone_map(s, key, out, w, h, ids=False):
         """where the stone is, and which point of the slab (in metres) every pixel shows"""
         import numpy as np
         for o in list(s.scn.objects):
@@ -319,7 +321,9 @@ class Cine:
             for l in list(o.inputs[1].links) + list(o.inputs[2].links): L.remove(l)
             if m.name == 'glass': t = nt.nodes.new('ShaderNodeBsdfTransparent'); L.new(t.outputs[0], o.inputs[0]); continue
             e = nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (0, 0, 0, 1); e.inputs[1].default_value = 1
-            if m in (s.M['stone'], s.M['floor']):
+            k = next((i for i in range(1, 5) if ids and s.M.get('m%d' % i) == m), 0)
+            if ids and k: u = nt.nodes.new('ShaderNodeUVMap'); u.uv_map = 'uv'; v = nt.nodes.new('ShaderNodeVectorMath'); v.operation = 'MULTIPLY_ADD'; v.inputs[1].default_value = (1 / 32, 1 / 32, 0); v.inputs[2].default_value = (.5, .5, k / 4); L.new(u.outputs[0], v.inputs[0]); L.new(v.outputs[0], e.inputs[0]); L.new(e.outputs[0], o.inputs[0]); continue
+            if not ids and m in (s.M['stone'], s.M['floor']):
                 u = nt.nodes.new('ShaderNodeUVMap'); u.uv_map = 'uv'; v = nt.nodes.new('ShaderNodeVectorMath'); v.operation = 'MULTIPLY_ADD'; v.inputs[1].default_value = (1 / 32, 1 / 32, 0); v.inputs[2].default_value = (.5, .5, 1 if m == s.M['stone'] else .5); L.new(u.outputs[0], v.inputs[0]); L.new(v.outputs[0], e.inputs[0]); L.new(e.outputs[0], o.inputs[0]); continue
             p = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None); al = p and p.inputs['Alpha']
             if al and al.is_linked:
