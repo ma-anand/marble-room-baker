@@ -13,6 +13,7 @@ CLIPS = {
 }
 CUT = 3.0                          # in c2 the film goes from the villa to the inside when the camera is at this y, in the passage
 STOPS = {'gate': ('v', 'c1', 0, 'cladding'), 'door': ('v', 'c1', -1, 'cladding'), 'hall': ('h', 'c3', 0, 'hall'), 'wall': ('h', 'c3', -1, 'hall'), 'kitchen': ('h', 'c4', -1, 'kitchen'), 'bath': ('h', 'c5', -1, 'bath')}
+DOORWAYS = [('x', (5.05, 4.8), -3.68, -2.42), ('y', (-4.31, -4.0), .62, 1.78)]      # way through, both faces, left and right edge as you walk in: passage to hall, kitchen to hall
 TV = (-1.05, 1.05, 1.05, 2.23, 3.89)
 
 def _raw(p): dx, dy = p[3] - p[0], p[4] - p[1]; return [p[0], p[1], p[2], math.degrees(math.atan2(dy, dx)), (p[5] - p[2]) / math.hypot(dx, dy), p[6]]
@@ -67,13 +68,25 @@ def frames(clip, step=1):
 def cut(): return next(f for f, p in enumerate(path('c2')) if p[1] > CUT)
 def stop(k): s, c, i, _ = STOPS[k]; return path(c)[i]
 def quad(p, W=1920):
-    """the four corners of the hall's TV on a 1920 x 1080 picture, or None when it is not (all) in front of the camera"""
+    """the four corners of the hall's TV on a 1920 x 1080 picture, or None when it cannot be seen; a fifth pair = the left and right limit of a doorway in front of it"""
     x0, y0, z0, yaw, sl, _ = p; fx, fy = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); k = LENS / 36; q = []
     for x, z in ((TV[0], TV[3]), (TV[1], TV[3]), (TV[1], TV[2]), (TV[0], TV[2])):
         a, b = x - x0, TV[4] - y0; f = a * fx + b * fy; r = a * fy - b * fx
         if f < .3: return None
         q.append([round(W * (.5 + k * r / f), 1), round(W * 9 / 32 - W * k * ((z - z0) / f - sl), 1)])
-    return q if max(c[0] for c in q) > 0 and min(c[0] for c in q) < W and TV[4] > y0 and y0 > -4 else None
+    lo, hi = 0, W                                                      # seen through a doorway: only what lies between its upright edges
+    for ax, d, a, b in DOORWAYS:
+        for v in d:
+            if (x0 <= v if ax == 'x' else y0 >= v or x0 > 4.8): continue           # already through this face, or in the passage
+            for side, u in ((0, a), (1, b)):
+                X, Y = (v, u) if ax == 'x' else (u, v); f = (X - x0) * fx + (Y - y0) * fy
+                if f < .05: continue
+                s = W * (.5 + k * ((X - x0) * fy - (Y - y0) * fx) / f)
+                if side: hi = min(hi, s)
+                else: lo = max(lo, s)
+    l, r = max(lo, min(c[0] for c in q)), min(hi, max(c[0] for c in q))
+    if r - l < 1 or TV[4] <= y0: return None
+    return q + ([[round(lo, 1), round(hi, 1)]] if lo > 0 or hi < W else [])
 if __name__ == '__main__':
     import json, sys
     if len(sys.argv) > 1: n, step = int(sys.argv[1]), int(sys.argv[2]); J = [f'{c}:{i}:{math.ceil(len(frames(c, step)) / n)}' for c in CLIPS for i in range(math.ceil(len(frames(c, step)) / n))]; print(json.dumps(J))
