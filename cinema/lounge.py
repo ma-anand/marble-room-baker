@@ -32,10 +32,8 @@ def build(light, stone='goldonyx', C=None):
         # openings: to the entrance (y -3.7 to -2.4), to the bathroom (y 1.0 to 2.1), to the kitchen (x .6 to 1.8)
         for n, a, b, c, d in (('a', y0, -3.7, 0, H), ('b', -2.4, 1.0, 0, H), ('c', 2.1, y1, 0, H), ('d', -3.71, -2.39, 2.6, H), ('e', .99, 2.11, 2.4, H)): C.box('Right' + n, x1, x1 + .25, a, b, c, d, 'plaster', 0)
         for n, a, b, c, d in (('a', x0 - .3, .6, 0, H), ('b', 1.8, x1 + .3, 0, H), ('c', .59, 1.81, 2.4, H)): C.box('Front' + n, a, b, y0 - .3, y0, c, d, 'plaster', 0)
-        for n, a, b, h in (('E', -3.7, -2.4, 2.6), ('S', 1.0, 2.1, 2.4)):       # brass linings and stone thresholds
-            C.box('Li%sa' % n, x1 - .012, x1 + .262, a, a + .02, 0, h, 'brass', .002); C.box('Li%sb' % n, x1 - .012, x1 + .262, b - .02, b, 0, h, 'brass', .002); C.box('Li%sc' % n, x1 - .012, x1 + .262, a, b, h - .02, h, 'brass', .002); C.box('Th%s' % n, x1 - .01, x1 + .6, a + .02, b - .02, -.03, .001, 'dark', 0)
-        for n, a, b in (('a', .6, .62), ('b', 1.78, 1.8)): C.box('LiK' + n, a, b, y0 - .312, y0 + .012, 0, 2.4, 'brass', .002)
-        C.box('LiKc', .6, 1.8, y0 - .312, y0 + .012, 2.38, 2.4, 'brass', .002); C.box('ThK', .62, 1.78, y0 - .33, y0 + .01, -.03, .001, 'dark', 0)
+        from common import lining
+        C.pbr('entdark', 'Marble016', 2.4, polish=.05); lining(C, 'S', 'x', x1, x1 + .325, 1.0, 2.1, 0, 2.4); lining(C, 'K', 'y', y0 - .312, y0, .6, 1.8, 0, 2.4)
     if not house: C.slabs('Skirt', 'yz', y0, y1, 0, .12, x1, 'dark', 1.6, .12, face=-1, thick=.015)
     for k, yy in enumerate((-.6, 1.5)[:1 if house else 2]): C.box('ArtF%d' % k, x1 - .045, x1 - .005, yy - .72, yy + .72, 1.2, 3.1, 'brass', .004); C.slabs('Art%d' % k, 'yz', yy - .68, yy + .68, 1.24, 3.06, x1 - .045, 'stone' if k else 'dark', 1.36, 1.82, face=-1, thick=.006); C.spot((x1 - .9, yy, H - .3), (.42, 0, -1), 60, 40)
     # ceiling with a stepped cove

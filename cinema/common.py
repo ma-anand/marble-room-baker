@@ -20,11 +20,20 @@ def garden(C, x0, y0, y1, H=3.3, world=True):
 
 DOOR = (.25, 2.29)          # the front door turns on this pivot (villa coordinates)
 
+def lining(C, n, axis, d0, d1, a, b, z, h, mat='entdark'):
+    """a doorway lined with dark marble, a slim brass edge on both faces. axis = the way you walk through"""
+    B = lambda k, u0, u1, v0, v1, c0, c1, m, r=.002: C.box('Li%s%s' % (n, k), *((u0, u1, v0, v1) if axis == 'x' else (v0, v1, u0, u1)), z + c0, z + c1, m, r)
+    for q, (u0, u1, m, t, r) in enumerate(((d0 + .004, d1 - .004, mat, .02, .001), (d0 - .008, d0 + .006, 'brass', .024, .002), (d1 - .006, d1 + .008, 'brass', .024, .002))):
+        B('a%d' % q, u0, u1, a, a + t, 0, h, m, r); B('b%d' % q, u0, u1, b - t, b, 0, h, m, r); B('c%d' % q, u0, u1, a, b, h - t, h, m, r)
+    B('t', d0 - .008, d1 + .008, a + .02, b - .02, -.03, .001, mat, 0)
+
+
 def entrance(C, dx=0, dy=0, dz=0):
     """the front door and the marble passage behind it. The villa and the inside of the house both use it, in exactly the same way,
     so the walk can go from one to the other without a visible cut. Villa coordinates, moved by dx dy dz. Returns the parts of the door leaf"""
     import random
     from villa import down
+    C.pbr('entstone', 'Onyx003', 2.4, polish=.045); C.pbr('entdark', 'Marble016', 2.4, polish=.05); C.pbr('entfloor', 'Marble019', 2.6, polish=.05)      # its own stones, so both scenes show the same passage
     keep, C.rnd = C.rnd, random.Random(5); z, H = .45 + dz, 3.18; X = lambda v: v + dx; Y = lambda v: v + dy
     B = lambda n, a, b, c, d, e, f, m, r=.004: C.box(n, X(a), X(b), Y(c), Y(d), z + e, z + f, m, r)
     # jambs and the wood wall round the opening
@@ -36,14 +45,15 @@ def entrance(C, dx=0, dy=0, dz=0):
     for q in (2.2, 2.44):
         leaf.append(C.cyl('Handle', (X(1.73), Y(q), z + 1.4), .017, 1.9, 'brass')); leaf += [C.cyl('HandleP%d' % k, (X(1.73), Y((q + 2.32) / 2), z + 1.4 + k * .8), .01, .12, 'brass', 24, 'y') for k in (-1, 1)]
     # the passage: polished floor, a stone wall at the end with a lit console, dark marble with wood strips on the right
-    C.slabs('EnF', 'xy', X(-.4), X(2.4), Y(2.4), Y(7.8), z - .045, 'floor', 1.4, 1.35, thick=.045, gap=.0015, match='random')
-    C.box('EnEndB', X(-.4), X(2.4), Y(7.83), Y(7.98), z, z + 3.3, 'plaster', 0); C.slabs('EnEnd', 'xz', X(-.4), X(2.4), z, z + H, Y(7.83), 'stone', 1.4, 3.2, face=-1, thick=.03, gap=.0012)
-    C.box('EnRb', X(2.4), X(2.55), Y(2.6), Y(7.9), z, z + 3.3, 'plaster', 0); C.slabs('EnR', 'yz', Y(2.6), Y(7.8), z, z + H, X(2.4), 'dark', 1.3, 3.2, face=-1, thick=.02, gap=.0015)
+    C.slabs('EnF', 'xy', X(-.4), X(2.4), Y(2.4), Y(7.8), z - .045, 'entfloor', 1.4, 1.35, thick=.045, gap=.0015, match='random')
+    C.box('EnEndB', X(-.4), X(2.4), Y(7.83), Y(7.98), z, z + 3.3, 'plaster', 0); C.slabs('EnEnd', 'xz', X(-.4), X(2.4), z, z + H, Y(7.83), 'entstone', 1.4, 3.2, face=-1, thick=.03, gap=.0012)
+    C.box('EnRb', X(2.4), X(2.55), Y(2.6), Y(7.9), z, z + 3.3, 'plaster', 0); C.slabs('EnR', 'yz', Y(2.6), Y(7.8), z, z + H, X(2.4), 'entdark', 1.3, 3.2, face=-1, thick=.02, gap=.0015)
     for k in range(12): C.box('EnFin%d' % k, X(2.33), X(2.38), Y(3.0 + k * .13), Y(3.045 + k * .13), z, z + H, 'woodv', .004)
     C.box('EnC', X(-.4), X(2.4), Y(2.6), Y(7.8), z + H, z + H + .1, 'ceil', 0); C.box('EnLed', X(-.36), X(2.36), Y(7.72), Y(7.74), z + H - .02, z + H - .005, 'led', 0); C.box('EnLed2', X(2.31), X(2.33), Y(4.65), Y(7.7), z + .02, z + .032, 'led', 0)
-    C.box('EnCon', X(.45), X(2.05), Y(7.42), Y(7.79), z + .74, z + .80, 'dark', .004); C.box('EnConL', X(.5), X(2.0), Y(7.74), Y(7.76), z + .715, z + .735, 'led', 0)
+    C.box('EnCon', X(.45), X(2.05), Y(7.42), Y(7.79), z + .74, z + .80, 'entdark', .004); C.box('EnConL', X(.5), X(2.0), Y(7.74), Y(7.76), z + .715, z + .735, 'led', 0)
     C.place('brass_vase_01', (X(1.7), Y(7.6), z + .80), 0, height=.42); C.place('ceramic_vase_02', (X(.8), Y(7.6), z + .80), 0)
     for q in (3.4, 5.0, 6.6): down(C, X(1.0), Y(q), z + H, 55)
+    lining(C, 'E', 'x', X(-.65), X(-.4), Y(6.2), Y(7.5), z, 2.6)
     C.rnd = keep; return leaf
 
 
