@@ -4,9 +4,11 @@ from cine import Cine
 from common import mats, garden
 from villa import down, mull
 
-def build(light, stone='white'):
-    C = Cine(light); mats(C, stone); W, D, H = 7.6, 6.2, 3.2; x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
-    C.slabs('Floor', 'xy', x0, x1, y0, y1, -.03, 'floor', 1.2, 1.2, thick=.03, gap=.0015, match='random'); C.box('Back', x0 - .3, x1 + .3, y1, y1 + .3, 0, H + .3, 'plaster', 0); C.box('Right', x1, x1 + .3, y0, y1, 0, H, 'plaster', 0); C.box('Front', x0 - .3, x1 + .3, y0 - .3, y0, 0, H, 'plaster', 0)
+def build(light, stone='white', C=None):
+    house = C is not None; C = C or Cine(light)
+    if not house: mats(C, stone)
+    W, D, H = 7.6, 6.2, 3.2; x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
+    C.slabs('Floor', 'xy', x0, x1, y0, y1, -.03, 'floor', 1.2, 1.2, thick=.03, gap=.0015, match='random'); C.box('Back', x0 - .3, x1 + .3, y1, y1 + .3, 0, H + .3, 'plaster', 0); C.box('Right', x1, x1 + .3, y0, y1, 0, H, 'plaster', 0); None if house else C.box('Front', x0 - .3, x1 + .3, y0 - .3, y0, 0, H, 'plaster', 0)
     mull(C, 'Win', y0, y1, x0, 0, H - .1, 4, 'y'); C.curtain('C1', y0 + .05, y0 + 1.1, x0 + .22, .02, H - .05, 'sheer', 'y')
     C.box('Ceil', x0 - .3, x1 + .3, y0 - .3, y1 + .3, H + .16, H + .3, 'ceil', 0); C.box('Drop', x0 + .5, x1 - .5, y0 + .5, y1 - 1.0, H, H + .08, 'ceil', .004); C.box('CeilW', x0, x1, y1 - .98, y1, H, H + .08, 'wood', 0)
     for n, a in dict(a=(x0 + .52, x1 - .52, y0 + .49, y0 + .5), b=(x0 + .49, x0 + .5, y0 + .5, y1 - 1), c=(x1 - .5, x1 - .49, y0 + .5, y1 - 1)).items(): C.box('Cv' + n, *a, H + .085, H + .11, 'led', 0)
@@ -35,7 +37,9 @@ def build(light, stone='white'):
     for i in range(3):
         x = -1.0 + i * .9; C.loft('Pen%d' % i, [(x, -.18, 1.945 - .15 * math.cos(math.pi * q / 24), max(.004, .15 * math.sin(math.pi * q / 24)), max(.004, .15 * math.sin(math.pi * q / 24))) for q in range(25)], 'opal', p=2); C.cyl('PenC%d' % i, (x, -.18, 2.10), .034, .06, 'brass'); C.cyl('PenW%d' % i, (x, -.18, (2.12 + H) / 2), .003, H - 2.12, 'black', 12)
     C.place('wooden_bowl_01', (.75, -.1, .92), 20, 1.2); C.place('ceramic_vase_01', (-1.2, .05, .92), 0, height=.3); C.place('decorative_book_set_01', (-.4, .1, .92), 80); C.plant(x0 + .5, y0 + 1.5, 0, 2.0)
-    garden(C, x0, y0, y1, H); ex = .7 if C.dusk else .8
+    if not house: garden(C, x0, y0, y1, H)
+    else: C.box('WinHead', x0 - .3, x0 + .06, y0 - .3, y1 + .3, H - .12, H + .36, 'plaster', 0)
+    ex = .7 if C.dusk else .8
     C.view('hero', (1.9, y0 + .3, 1.45), (-.55, y1, 1.35), 21, 8, exposure=ex); C.view('front', (-.1, y0 + .25, 1.4), (-.1, y1, 1.4), 20, 8, exposure=ex); C.view('stone', (2.5, -1.7, 1.45), (.1, .1, .95), 32, 2.8, exposure=ex); C.view('pano', (1.9, -1.5, 1.5), (-.3, y1, 1.5), pano=True, exposure=ex)
     return C
 

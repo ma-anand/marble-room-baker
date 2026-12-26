@@ -4,9 +4,10 @@ from cine import Cine
 from villa import slab, down, mull
 
 
-def build(light, stone='goldonyx'):
-    C = Cine(light); dusk = C.dusk; W, D, H = 9.6, 8.0, 5.6; x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
-    slab(C, stone); C.pbr('floor', 'Marble019', 2.6, polish=.045); C.pbr('dark', 'Marble016', 2.4, polish=.05)
+def build(light, stone='goldonyx', C=None):
+    house = C is not None; C = C or Cine(light); dusk = C.dusk; W, D, H = 9.6, 8.0, 5.6; x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
+    if not house: slab(C, stone)
+    C.pbr('floor', 'Marble019', 2.6, polish=.045); C.pbr('dark', 'Marble016', 2.4, polish=.05)
     C.pbr('wood', 'Wood049', 1.0, tint=(1, .86, .72), normal=.45); C.pbr('woodv', 'Wood049', 1.0, tint=(1, .86, .72), normal=.45, turn=90); C.pbr('rug', 'curly_teddy_natural', .7, normal=1.6); C.pbr('lawnbed', 'leafy_grass', 2.0, val=.7, tint=(.50, .85, .32)); C.pbr('sofaf', 'curly_teddy_natural', .5, sat=.55, val=1.15, normal=.7)
     C.plain('black', (.018, .017, .016), .3, .9); C.plain('brass', (.80, .56, .25), .18, 1); C.plain('ceil', (.88, .87, .85), .85); C.plain('plaster', (.80, .785, .75), .85, bump=.3, bump_scale=90); C.plain('screen', (.006, .006, .008), .08)
     C.plain('led', (1, .66, .34), emit=16); C.plain('lamp', (1, .76, .48), emit=45); C.plain('ring', (1, .78, .52), emit=26); C.glass(); C.sheer()
@@ -26,9 +27,17 @@ def build(light, stone='goldonyx'):
     mull(C, 'Win', y0, y1, x0, 0, H - .25, 5, 'y'); C.box('WinHead', x0 - .15, x0 + .1, y0, y1, H - .25, H, 'plaster', .004)
     for yy in (2.7,): C.box('Transom%g' % yy, x0 - .05, x0 + .05, y0, y1, yy, yy + .06, 'black', .003)
     C.curtain('C1', y0 + .05, y0 + 1.7, x0 + .3, .02, H - .1, 'sheer', 'y'); C.curtain('C2', y1 - 1.35, y1 - .1, x0 + .3, .02, H - .1, 'sheer', 'y')
-    C.box('Right', x1, x1 + .25, y0, y1, 0, H, 'plaster', 0); C.box('Front', x0 - .3, x1 + .3, y0 - .3, y0, 0, H, 'plaster', 0)
-    C.slabs('Skirt', 'yz', y0, y1, 0, .12, x1, 'dark', 1.6, .12, face=-1, thick=.015)
-    for k, yy in enumerate((-.6, 1.5)): C.box('ArtF%d' % k, x1 - .045, x1 - .005, yy - .72, yy + .72, 1.2, 3.1, 'brass', .004); C.slabs('Art%d' % k, 'yz', yy - .68, yy + .68, 1.24, 3.06, x1 - .045, 'stone' if k else 'dark', 1.36, 1.82, face=-1, thick=.006); C.spot((x1 - .9, yy, H - .3), (.42, 0, -1), 60, 40)
+    if not house: C.box('Right', x1, x1 + .25, y0, y1, 0, H, 'plaster', 0); C.box('Front', x0 - .3, x1 + .3, y0 - .3, y0, 0, H, 'plaster', 0)
+    else:
+        # openings: to the entrance (y -3.7 to -2.4), to the bathroom (y 1.0 to 2.1), to the kitchen (x .6 to 1.8)
+        for n, a, b, c, d in (('a', y0, -3.7, 0, H), ('b', -2.4, 1.0, 0, H), ('c', 2.1, y1, 0, H), ('d', -3.71, -2.39, 2.6, H), ('e', .99, 2.11, 2.4, H)): C.box('Right' + n, x1, x1 + .25, a, b, c, d, 'plaster', 0)
+        for n, a, b, c, d in (('a', x0 - .3, .6, 0, H), ('b', 1.8, x1 + .3, 0, H), ('c', .59, 1.81, 2.4, H)): C.box('Front' + n, a, b, y0 - .3, y0, c, d, 'plaster', 0)
+        for n, a, b, h in (('E', -3.7, -2.4, 2.6), ('S', 1.0, 2.1, 2.4)):       # brass linings and stone thresholds
+            C.box('Li%sa' % n, x1 - .012, x1 + .262, a, a + .02, 0, h, 'brass', .002); C.box('Li%sb' % n, x1 - .012, x1 + .262, b - .02, b, 0, h, 'brass', .002); C.box('Li%sc' % n, x1 - .012, x1 + .262, a, b, h - .02, h, 'brass', .002); C.box('Th%s' % n, x1 - .01, x1 + .6, a + .02, b - .02, -.03, .001, 'dark', 0)
+        for n, a, b in (('a', .6, .62), ('b', 1.78, 1.8)): C.box('LiK' + n, a, b, y0 - .312, y0 + .012, 0, 2.4, 'brass', .002)
+        C.box('LiKc', .6, 1.8, y0 - .312, y0 + .012, 2.38, 2.4, 'brass', .002); C.box('ThK', .62, 1.78, y0 - .33, y0 + .01, -.03, .001, 'dark', 0)
+    if not house: C.slabs('Skirt', 'yz', y0, y1, 0, .12, x1, 'dark', 1.6, .12, face=-1, thick=.015)
+    for k, yy in enumerate((-.6, 1.5)[:1 if house else 2]): C.box('ArtF%d' % k, x1 - .045, x1 - .005, yy - .72, yy + .72, 1.2, 3.1, 'brass', .004); C.slabs('Art%d' % k, 'yz', yy - .68, yy + .68, 1.24, 3.06, x1 - .045, 'stone' if k else 'dark', 1.36, 1.82, face=-1, thick=.006); C.spot((x1 - .9, yy, H - .3), (.42, 0, -1), 60, 40)
     # ceiling with a stepped cove
     C.box('Ceil', x0 - .3, x1 + .3, y0 - .3, y1 + .4, H + .22, H + .4, 'ceil', 0)
     for n, a in dict(a=(x0, x1, y0, y0 + 1.0), b=(x0, x1, y1 - 1.0, y1 + .1), c=(x0, x0 + 1.0, y0 + 1, y1 - 1), d=(x1 - 1.0, x1, y0 + 1, y1 - 1)).items(): C.box('Drop' + n, *a, H - .02, H + .1, 'ceil', .004)
@@ -43,12 +52,12 @@ def build(light, stone='goldonyx'):
     sofa(C, 0, -1.75, 3.1, 0); sofa(C, -2.65, .15, 2.1, -90); C.place('modern_arm_chair_01', (2.35, .75, .02), -62); C.place('modern_arm_chair_01', (2.4, -.55, .02), -105)
     C.box('CT', -.95, .75, -.45, .5, .30, .345, 'stone', .012, 4); [C.box('CTl%d' % i, a, a + .05, -.32, .37, .022, .30, 'brass', .004) for i, a in enumerate((-.7, .45))]; C.cyl('CT2', (.95, .55, .24), .34, .035, 'dark', 96); C.cyl('CT2l', (.95, .55, .12), .03, .22, 'brass')
     C.place('decorative_book_set_01', (-.5, .05, .345), 25); C.place('brass_goblets', (.95, .55, .26), 0); C.place('ceramic_vase_01', (.35, .15, .345), 0, height=.24)
-    C.plain('ceramic', (.80, .78, .74), .35); C.plant(-4.0, 3.0, 0, 2.6, .24); C.plant(4.25, 3.15, 0, 1.9, .2); C.place('side_table_tall_01', (3.4, -1.6, 0), 0)
+    C.plain('ceramic', (.80, .78, .74), .35); C.plant(-4.0, 3.0, 0, 2.6, .24); C.plant(4.25, 3.4, 0, 1.9, .2); C.place('side_table_tall_01', (3.15, .1, 0) if house else (3.4, -1.6, 0), 0)
     # outside
-    C.box('Earth', -60, x0 - 2.2, -40, 40, -.3, -.08, 'lawnbed', 0); C.slabs('Terr', 'xy', x0 - 2.2, x0 - .05, y0 - 2, y1 + 2, -.05, 'floor', 1.1, 1.2, match='random')
-    C.lawn([(-14, x0 - 2.25, -7, 9)]); C.lawn([(-38, -14, -22, 26), (-14, x0 - 2.25, -22, -7), (-14, x0 - 2.25, 9, 26)], step=.9, big=2.5)
+    C.box('Earth', -60, x0 - 2.2, -40, 40, -.3, -.08, 'lawnbed', 0); C.slabs('Terr', 'xy', x0 - 2.2, x0 - .05, y0 - (8 if house else 2), y1 + 2, -.05, 'floor', 1.1, 1.2, match='random')
+    C.lawn([(-14, x0 - 2.25, -13 if house else -7, 9)]); C.lawn([(-38, -14, -22, 26), (-14, x0 - 2.25, -22, -13 if house else -7), (-14, x0 - 2.25, 9, 26)], step=.9, big=2.5)
     C.place('island_tree_01', (-11.5, 3.5, 0), 30, height=8); C.place('tree_small_02', (-9.6, -1.4, 0), 0, height=4.8); C.place('jacaranda_tree', (-24, 6, 0), 0, height=15); C.place('island_tree_02', (-17, -5, 0), 0, height=8)
-    for i in range(12): C.place('shrub_02', (-9.3 - .3 * (i % 3), -5 + i * 1.0, 0), i * 50, .4, part=i)
+    for i in range(18 if house else 12): C.place('shrub_02', (-9.3 - .3 * (i % 3), (-11 if house else -5) + i * 1.0, 0), i * 50, .4, part=i)
     C.horizon(0, 0)
     if dusk: C.sky('belfast_sunset_puresky', 200, .5)
     else: C.sky('kloofendal_48d_partly_cloudy_puresky', 60, .8); C.sun((.80, .25, -.55), 5);

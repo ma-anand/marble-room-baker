@@ -1,0 +1,47 @@
+name: film
+# The walk through the house, frame by frame, many machines at once; then one film per part of the walk.
+on:
+  workflow_dispatch:
+    inputs:
+      width:   {description: 'film width', default: '1920'}
+      samples: {description: 'samples per pixel', default: '64'}
+      step:    {description: 'every n-th frame (1 = the full film)', default: '1'}
+      chunk:   {description: 'frames per machine', default: '24'}
+permissions: {contents: read}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {m: '${{ steps.m.outputs.m }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - {id: m, run: 'echo "m=$(python3 cinema/walk.py ${{ inputs.chunk }} ${{ inputs.step }})" >> "$GITHUB_OUTPUT"'}
+  frames:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: {fail-fast: false, matrix: {j: '${{ fromJson(needs.plan.outputs.m) }}'}}
+    name: ${{ matrix.j }}
+    env: {ASSETS: '${{ github.workspace }}/assets'}
+    steps:
+      - uses: actions/checkout@v4
+      - {uses: actions/cache/restore@v4, with: {path: assets, key: "cine-assets-${{ hashFiles('cinema/needs.json') }}"}}
+      - {id: cb, uses: actions/cache@v4, with: {path: ~/blender, key: blender-4.5.18-linux-x64}}
+      - if: steps.cb.outputs.cache-hit != 'true'
+        run: curl -sL https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz | tar xJ -C ~ && mv ~/blender-4.5.18-linux-x64 ~/blender
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxrender1 libxxf86vm1 libxfixes3 > /dev/null
+      - name: Render
+        run: |
+          mkdir -p out; sudo fallocate -l 12G /mnt/sw && sudo chmod 600 /mnt/sw && sudo mkswap /mnt/sw > /dev/null && sudo swapon /mnt/sw || true
+          ~/blender/blender -b --factory-startup -t 0 --python-exit-code 1 --python cinema/film.py -- "${{ matrix.j }}" ${{ inputs.width }} ${{ inputs.samples }} ${{ inputs.step }} out > r.log 2>&1 || (tail -40 r.log; exit 1)
+          grep -E "MISSING|TRIS|Time:|DONE" r.log | tail -6
+      - {id: n, run: 'echo "n=$(echo ''${{ matrix.j }}'' | tr : _)" >> "$GITHUB_OUTPUT"'}
+      - {uses: actions/upload-artifact@v4, with: {name: 'f_${{ steps.n.outputs.n }}', path: out/, retention-days: 30}}
+  film:
+    needs: frames
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - {uses: actions/download-artifact@v4, with: {pattern: 'f_*', path: fr, merge-multiple: true}}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; pip install -q pillow numpy; python3 cinema/cut.py fr film ${{ inputs.step }} && ls -la film
+      - {uses: actions/upload-artifact@v4, with: {name: film, path: film/, retention-days: 90}}
