@@ -45,14 +45,18 @@ def stool(C, x, y):
     C.pbr('sofaf', 'curly_teddy_natural', .5, sat=.55, val=1.15, normal=.7)
     C.loft('Seat', [(x, y, .60, .17, .17), (x, y, .605, .19, .19), (x, y, .635, .205, .205), (x, y, .67, .20, .20), (x, y, .685, .17, .17), (x, y, .69, .10, .10)], 'sofaf', p=2)
     import bmesh
+    from mathutils import Vector
     bm = bmesh.new(); R = []
     for i in range(41):
-        t = math.pi * (1.08 + .84 * i / 40); e = min(1, min(i, 40 - i) / 5 + .25); q = []
+        t = math.pi * (1.08 + .84 * i / 40); e = max(.12, (1 - (abs(i - 20) / 20) ** 4) ** .5); q = []
         for k in range(12): a = 2 * math.pi * k / 12; r = .222 + .024 * e * math.cos(a); q.append(bm.verts.new((x + r * math.cos(t), y + r * math.sin(t), .80 + .085 * e * math.sin(a))))
         R.append(q)
     for u, v in zip(R, R[1:]):
         for k in range(12): bm.faces.new((u[k], u[(k + 1) % 12], v[(k + 1) % 12], v[k]))
-    bm.faces.new(R[0]); bm.faces.new(R[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); C._obj('SBk', bm, 'sofaf', smooth=True)
+    for Q in (R[0], R[-1]):
+        c = bm.verts.new(sum((v.co for v in Q), Vector()) / 12)
+        for k in range(12): bm.faces.new((Q[k], Q[(k + 1) % 12], c))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); C._obj('SBk', bm, 'sofaf', smooth=True)
     for sx in (-1, 1):
         for sy in (-1, 1): C.cyl('Lg', (x + sx * .15, y + sy * .15, .31 if sy > 0 else .36), .009, .62 if sy > 0 else .72, 'brass', 24)
     for sx in (-1, 1): C.cyl('Lr', (x + sx * .15, y, .22), .007, .30, 'brass', 20, 'y'); C.cyl('Lq', (x, y + sx * .15, .22), .007, .30, 'brass', 20, 'x')

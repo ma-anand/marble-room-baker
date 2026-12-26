@@ -41,5 +41,16 @@ jobs:
         run: |
           mkdir -p out; sudo fallocate -l 12G /mnt/sw && sudo chmod 600 /mnt/sw && sudo mkswap /mnt/sw > /dev/null && sudo swapon /mnt/sw || true
           ~/blender/blender -b --factory-startup -t 0 --python-exit-code 1 --python cinema/shoot.py -- ${{ matrix.s.scene }} ${{ matrix.s.light }} ${{ matrix.s.view }} "${{ matrix.s.stone }}" $W $SPP "out/$N.jpg" > r.log 2>&1 || (tail -40 r.log; exit 1)
-          grep -E "MISSING|TRIS|DONE|Error|Time:|Peak" r.log | tail -8; test -s "out/$N.jpg"
+          grep -E "MISSING|TRIS|STONE|DONE|Error|Time:|Peak" r.log | tail -8; test -n "$(ls out)"
       - {uses: actions/upload-artifact@v4, with: {name: '${{ env.N }}', path: out/, retention-days: 30}}
+  pack:
+    needs: shoot
+    if: ${{ !cancelled() && contains(inputs.shots, ':UV') }}
+    runs-on: ubuntu-latest
+    env: {ASSETS: '${{ github.workspace }}/assets'}
+    steps:
+      - uses: actions/checkout@v4
+      - {uses: actions/cache/restore@v4, with: {path: assets, key: "cine-assets-${{ hashFiles('cinema/needs.json') }}"}}
+      - {uses: actions/download-artifact@v4, with: {path: raw}}
+      - run: pip install -q pillow numpy && python3 cinema/pack.py raw web && du -sh web
+      - {uses: actions/upload-artifact@v4, with: {name: pack, path: web/, retention-days: 90}}

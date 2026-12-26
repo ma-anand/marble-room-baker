@@ -209,7 +209,7 @@ class Cine:
             q = bpy.data.objects.new(o.name, o.data); q.matrix_world = T @ M; s.scn.collection.objects.link(q); r.append(q)
         return r
 
-    def plant(s, x, y, z, h, r=.2, mat='ceramic', key='pachira_aquatica_01', part=0):
+    def plant(s, x, y, z, h, r=.2, mat='ceramic', key='pachira_aquatica_01', part=None):
         """a plant in a round pot with soil"""
         s.plain('earth', (.035, .024, .016), .95, bump=.8); ph = r * 1.75
         s.loft('Pot', [(x, y, z, r * .72, r * .72), (x, y, z + .02, r * .78, r * .78), (x, y, z + ph * .6, r * .98, r * .98), (x, y, z + ph, r, r), (x, y, z + ph + .004, r * .985, r * .985), (x, y, z + ph, r * .93, r * .93), (x, y, z + ph - .05, r * .92, r * .92)], mat, p=2)
@@ -252,6 +252,14 @@ class Cine:
                     if x > x1 - .1 or y > y1 - .1 or any(a[0] - .2 < x < a[1] + .2 and a[2] - .2 < y < a[3] + .2 for a in avoid): continue
                     o = bpy.data.objects.new('g', s.rnd.choice(s.patch)); o.location = (x, y, -.055); o.rotation_euler = (0, 0, s.rnd.uniform(0, 6.283)); o.scale = (1, 1, s.rnd.uniform(.85, 1.2)); s.scn.collection.objects.link(o)
 
+    def horizon(s, cx, cy, r0=34, n=30):
+        """a ring of far trees and a clipped hedge, so no view ends in bare ground"""
+        K = ('island_tree_01', 'jacaranda_tree', 'island_tree_02', 'jacaranda_tree', 'tree_small_02')
+        for ring, (r, m) in enumerate(((r0, n), (r0 + 12, n))):
+            for i in range(m):
+                a = 2 * math.pi * (i + .5 * ring) / m; q = r + s.rnd.uniform(-3, 3); s.place(K[(i * 3 + ring) % 5], (cx + q * math.cos(a), cy + q * math.sin(a), -.1), s.rnd.uniform(0, 360), height=s.rnd.uniform(7, 10) + 3 * ring)
+            for i in range(m * 4): a = 2 * math.pi * i / (m * 4); q = r - 4; s.place('shrub_02', (cx + q * math.cos(a), cy + q * math.sin(a), -.1), s.rnd.uniform(0, 360), s.rnd.uniform(.9, 1.4), part=i)
+
     # ------------------------------------------------------------ light
     def sky(s, name, rot=0.0, strength=1.0):
         w = bpy.data.worlds.new('W'); s.scn.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes['Background']; bg.inputs[1].default_value = strength
@@ -275,6 +283,37 @@ class Cine:
     def view(s, key, p, t, lens=28, fstop=8, level=True, exposure=0.0, pano=False):
         s.views[key] = dict(p=p, t=t, lens=lens, fstop=fstop, level=level, exposure=exposure, pano=pano)
 
+    # ------------------------------------------------------------ one picture for every stone
+    LEVELS = {'L0': .04, 'L1': .25, 'L2': .80}
+
+    def neutral(s, a):
+        """the stone as plain polished grey of brightness a: three such pictures tell the page how any colour looks in this light"""
+        nt = s.M['stone'].node_tree; p = nt.nodes['Principled BSDF']; i = p.inputs['Base Color']
+        for l in list(i.links): nt.links.remove(l)
+        i.default_value = (a, a, a, 1); s.sharp = True
+
+    def stone_map(s, key, out, w, h):
+        """where the stone is, and which point of the slab (in metres) every pixel shows"""
+        import numpy as np
+        for o in list(s.scn.objects):
+            if o.type == 'LIGHT': bpy.data.objects.remove(o)
+        s.scn.world = None; s.sharp = True
+        for m in bpy.data.materials:
+            if not m.use_nodes: continue
+            nt = m.node_tree; L = nt.links; o = next((n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'), None)
+            if not o: continue
+            for l in list(o.inputs[1].links) + list(o.inputs[2].links): L.remove(l)
+            if m.name == 'glass': t = nt.nodes.new('ShaderNodeBsdfTransparent'); L.new(t.outputs[0], o.inputs[0]); continue
+            e = nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (0, 0, 0, 1); e.inputs[1].default_value = 1
+            if m.name == 'stone':
+                u = nt.nodes.new('ShaderNodeUVMap'); u.uv_map = 'uv'; v = nt.nodes.new('ShaderNodeVectorMath'); v.operation = 'MULTIPLY_ADD'; v.inputs[1].default_value = (1 / 32, 1 / 32, 0); v.inputs[2].default_value = (.5, .5, 1); L.new(u.outputs[0], v.inputs[0]); L.new(v.outputs[0], e.inputs[0]); L.new(e.outputs[0], o.inputs[0]); continue
+            p = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None); al = p and p.inputs['Alpha']
+            if al and al.is_linked:
+                g = nt.nodes.new('ShaderNodeMath'); g.operation = 'GREATER_THAN'; g.inputs[1].default_value = .5; L.new(al.links[0].from_socket, g.inputs[0]); t = nt.nodes.new('ShaderNodeBsdfTransparent'); x = nt.nodes.new('ShaderNodeMixShader'); L.new(g.outputs[0], x.inputs[0]); L.new(t.outputs[0], x.inputs[1]); L.new(e.outputs[0], x.inputs[2]); L.new(x.outputs[0], o.inputs[0])
+            else: L.new(e.outputs[0], o.inputs[0])
+        s.maponly = True; s.render(key, out + '.exr', w, h, 1, look='None'); im = bpy.data.images.load(out + '.exr'); im.colorspace_settings.name = 'Non-Color'
+        a = np.empty(w * h * im.channels, np.float32); im.pixels.foreach_get(a); a = a.reshape(h, w, im.channels)[::-1, :, :3]; print('STONE', float((a[..., 2] > .5).mean())); np.savez_compressed(out, a=a); os.remove(out + '.exr'); print('DONE', out)
+
     def render(s, key, out, w=3840, h=2160, spp=160, look='AgX - Medium High Contrast'):
         V = s.views[key]; R = s.scn.render; cy = s.scn.cycles; R.engine = 'CYCLES'; cy.device = 'CPU'
         c = bpy.data.cameras.new('cam'); o = bpy.data.objects.new('cam', c); s.scn.collection.objects.link(o); s.scn.camera = o
@@ -286,14 +325,18 @@ class Cine:
             if V['level']:                     # like an architecture photographer: camera level, lens shifted, so vertical lines stay vertical
                 o.rotation_euler = Vector((d.x, d.y, 0)).to_track_quat('-Z', 'Y').to_euler(); c.shift_y = V['lens'] / 36 * d.z / math.hypot(d.x, d.y)
             else: o.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
-            c.dof.use_dof = True; c.dof.focus_distance = d.length; c.dof.aperture_fstop = V['fstop']
+            c.dof.use_dof = not getattr(s, 'sharp', False); c.dof.focus_distance = d.length; c.dof.aperture_fstop = V['fstop']
         cy.samples = spp; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .012; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; cy.denoising_prefilter = 'ACCURATE'
         cy.max_bounces = 12; cy.diffuse_bounces = 5; cy.glossy_bounces = 6; cy.transmission_bounces = 8; cy.transparent_max_bounces = 24; cy.caustics_reflective = False; cy.caustics_refractive = False
         cy.sample_clamp_indirect = 8; cy.blur_glossy = .5; cy.use_light_tree = True
         R.resolution_x, R.resolution_y, R.resolution_percentage = w, h, 100; R.film_transparent = False
         vs = s.scn.view_settings; vs.view_transform = 'AgX'; vs.look = look; vs.exposure = V['exposure']
-        s._lens()
-        R.image_settings.file_format = 'JPEG'; R.image_settings.quality = 95; R.filepath = out
+        if getattr(s, 'maponly', False):
+            cy.use_denoising = False; cy.use_adaptive_sampling = False; cy.pixel_filter_type = 'BOX'; cy.filter_width = .01; vs.view_transform = 'Raw'; vs.exposure = 0
+            R.image_settings.file_format = 'OPEN_EXR'; R.image_settings.color_depth = '32'; R.image_settings.color_mode = 'RGB'
+        else:
+            s._lens(); R.image_settings.file_format = 'JPEG'; R.image_settings.quality = 97
+        R.filepath = out
         print('MISSING', sorted(set(s.missing))); print('TRIS', sum(len(q.data.polygons) for q in s.scn.objects if q.type == 'MESH')); bpy.ops.render.render(write_still=True); print('DONE', out)
 
     def _lens(s):

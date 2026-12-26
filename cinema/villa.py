@@ -119,6 +119,7 @@ def build(light, stone='travertine'):
     C.place('island_tree_01', (-13.2, -1.5, 0), 40, height=9.5); C.place('tree_small_02', (12.6, -4.5, 0), 0, height=6.2); C.place('island_tree_02', (-11.8, 11, 0), 120, height=11)
     C.place('jacaranda_tree', (13, 19, 0), 60, height=17); C.place('jacaranda_tree', (-6, 26, 0), 200, height=19); C.place('jacaranda_tree', (-28, 20, 0), 10, height=17); C.place('jacaranda_tree', (30, 22, 0), 130, height=16); C.place('island_tree_02', (20, 6, 0), 20, height=9)
     C.place('island_tree_01', (-22, -2, 0), 170, height=10)
+    C.horizon(0, 0, 44, 34)
     if dusk:
         for x, y, z in ((-13.2, -2.6, .1), (12.4, -5.6, .1), (-11.4, -8, .1)): C.spot((x, y, z), (0, .25, 1), 260, 75)
         for x in (2.8, 4.1): C.spot((x, -.75, .06), (0, .1, 1), 150, 26)
