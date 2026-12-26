@@ -346,7 +346,7 @@ class Cine:
         s.scn.cycles.seed = seed; s.scn.render.filepath = out; bpy.ops.render.render(write_still=True); print('FRAME', out, flush=True)
 
     def render(s, key, out, w=3840, h=2160, spp=160, look='AgX - Medium High Contrast', go=True):
-        V = s.views[key]; R = s.scn.render; own = s.scn.camera if 'yaw' in V else None; cy = s.scn.cycles; R.engine = 'CYCLES'; cy.device = 'CPU'
+        V = s.views[key]; R = s.scn.render; cy = s.scn.cycles; R.engine = 'CYCLES'; cy.device = 'CPU'
         c = bpy.data.cameras.new('cam'); o = bpy.data.objects.new('cam', c); s.scn.collection.objects.link(o); s.scn.camera = o
         p, t = Vector(V['p']), Vector(V['t']); d = t - p; o.location = p; c.clip_end = 500; c.clip_start = .02
         if V['pano']:
@@ -367,7 +367,7 @@ class Cine:
             R.image_settings.file_format = 'OPEN_EXR'; R.image_settings.color_depth = '32'; R.image_settings.color_mode = 'RGB'
         else:
             s._lens(); R.image_settings.file_format = 'JPEG'; R.image_settings.quality = 97
-        if own: s.pose(V['yaw'], V['lens'])
+        if 'yaw' in V: s.pose(V['yaw'], V['lens'])
         if not go: return
         R.filepath = out
         print('MISSING', sorted(set(s.missing))); print('TRIS', sum(len(q.data.polygons) for q in s.scn.objects if q.type == 'MESH')); bpy.ops.render.render(write_still=True); print('DONE', out)
