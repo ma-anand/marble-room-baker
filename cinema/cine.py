@@ -326,7 +326,7 @@ class Cine:
                 o.rotation_euler = Vector((d.x, d.y, 0)).to_track_quat('-Z', 'Y').to_euler(); c.shift_y = V['lens'] / 36 * d.z / math.hypot(d.x, d.y)
             else: o.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
             c.dof.use_dof = not getattr(s, 'sharp', False); c.dof.focus_distance = d.length; c.dof.aperture_fstop = V['fstop']
-        cy.samples = spp; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .012; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; cy.denoising_prefilter = 'ACCURATE'
+        cy.samples = spp; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .012 if spp < 90 else .007; cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'; cy.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; cy.denoising_prefilter = 'ACCURATE'
         cy.max_bounces = 12; cy.diffuse_bounces = 5; cy.glossy_bounces = 6; cy.transmission_bounces = 8; cy.transparent_max_bounces = 24; cy.caustics_reflective = False; cy.caustics_refractive = False
         cy.sample_clamp_indirect = 8; cy.blur_glossy = .5; cy.use_light_tree = True
         R.resolution_x, R.resolution_y, R.resolution_percentage = w, h, 100; R.film_transparent = False
