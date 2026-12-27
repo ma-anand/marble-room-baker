@@ -7,6 +7,7 @@ on:
       samples: {description: 'samples per pixel', default: '64'}
       step:    {description: 'every n-th frame (1 = the full film)', default: '1'}
       chunk:   {description: 'frames per machine', default: '24'}
+      parts:   {description: 'only these parts, like c5:14:16,c5:15:16', default: ''}
 permissions: {contents: read}
 jobs:
   plan:
@@ -14,7 +15,10 @@ jobs:
     outputs: {m: '${{ steps.m.outputs.m }}'}
     steps:
       - uses: actions/checkout@v4
-      - {id: m, run: 'echo "m=$(python3 cinema/walk.py ${{ inputs.chunk }} ${{ inputs.step }})" >> "$GITHUB_OUTPUT"'}
+      - id: m
+        env: {P: '${{ inputs.parts }}'}
+        run: |
+          if [ -n "$P" ]; then echo "m=$(python3 -c "import os,json;print(json.dumps(os.environ['P'].split(',')))")" >> "$GITHUB_OUTPUT"; else echo "m=$(python3 cinema/walk.py ${{ inputs.chunk }} ${{ inputs.step }})" >> "$GITHUB_OUTPUT"; fi
   frames:
     needs: plan
     runs-on: ubuntu-latest
@@ -38,7 +42,7 @@ jobs:
       - {uses: actions/upload-artifact@v4, with: {name: 'f_${{ steps.n.outputs.n }}', path: out/, retention-days: 30}}
   film:
     needs: frames
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && inputs.parts == '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

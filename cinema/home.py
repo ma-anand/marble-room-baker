@@ -129,7 +129,7 @@ def stairs_royal(light):
         for i in range(k): pillar(C, a + (i + .5) * (b - a) / k, e + .1, top, 'm3', .78)
         C.box('RailL%d' % s, a, b, e + .015, e + .185, top + .78, top + .88, 'm3', .012)
         C.box('Con%d' % s, s * 3.05 - .7, s * 3.05 + .7, e + .12, e + .5, .80, .85, 'm1', .005); [C.box('ConL', s * 3.05 + q - .02, s * 3.05 + q + .02, e + .2, e + .46, 0, .80, 'brass', .003) for q in (-.62, .62)]; C.place('brass_vase_01', (s * 3.05 - .4, e + .32, .85), 0, height=.4); C.place('ceramic_vase_02', (s * 3.05 + .35, e + .32, .85), 0); art(C, s * 3.05, e + .5, 1.2, 1.0, 1.0)
-    C.place('Chandelier_03', (0, .5, 3.75), 0, height=1.6); C.area((0, .5, 5.6), (0, 0, -1), 2, 2, 120)
+    C.place('Chandelier_03', (0, .5, 3.75), 0, height=1.6); old = set(bpy.data.objects); C.area((0, .5, 5.6), (0, 0, -1), 2, 2, 120); [setattr(o, 'visible_glossy', False) for o in set(bpy.data.objects) - old]
     for x in (-1.6, 0, 1.6): C.spot((x, y1 - .8, 5.9), (0, .35, -1), 90, 50)
     C.plant(-2.3, -1.1, 0, 1.5, .22); C.plant(2.3, -1.1, 0, 1.5, .22); view(C, (.0, y0 + .3, 1.6), (0, y1, 2.35), 19, .75); return C
 
@@ -229,7 +229,7 @@ def balcony(light, kind):
     else:
         C.box('K1', x0, x0 + .24, y0, y1, 0, .12, 'm1', .006); C.box('K2', x0 + .24, x1, y1 - .24, y1, 0, .12, 'm1', .006); C.box('T1', x0, x0 + .24, y0, y1, .90, 1.0, 'm1', .014, 4); C.box('T2', x0 + .24, x1, y1 - .24, y1, .90, 1.0, 'm1', .014, 4)
         n = 30; [pillar(C, X, y0 + .1 + i * .235, .12, 'm1', .78) for i in range(n) if y0 + .1 + i * .235 < y1 - .3 and i % 10 != 9]; [pillar(C, x0 + .42 + i * .235, Y, .12, 'm1', .78) for i in range(12)]
-        for y in (y0 + .1 + 9 * .235, y0 + .1 + 19 * .235, y1 - .12): C.box('Po', x0 + .0, x0 + .24, y - .12, y + .12, .0, 1.06, 'm1', .008); C.box('Pc', x0 - .03, x0 + .27, y - .15, y + .15, 1.06, 1.11, 'm1', .01)
+        for y in (y0 + .1 + 9 * .235, y0 + .1 + 19 * .235, y1 - .12): C.box('Po', x0 - .008, x0 + .248, y - .125, y + .125, .0, 1.06, 'm1', .008); C.box('Pc', x0 - .03, x0 + .27, y - .15, y + .15, 1.06, 1.11, 'm1', .01)
     C.place('outdoor_table_chair_set_01', (.45, 1.2, 0), 25); C.plant(1.25, 3.2, 0, 1.9, .24); C.place('potted_plant_01', (1.2, -2.5, 0), 40, 1.2); C.place('potted_plant_01', (-1.1, 3.1, 0), 10, 1.0)
     for y in (2.3, 3.2): C.box('WlB', x1 - .07, x1, y - .05, y + .05, 1.75, 2.05, 'brass', .004); C.spot((x1 - .1, y, 2.06), (-.12, 0, 1), 18, 80); C.spot((x1 - .1, y, 1.74), (-.12, 0, -1), 18, 80)
     def ground():

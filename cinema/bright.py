@@ -6,6 +6,12 @@ from kitchen import stool
 
 def ball(C, n, x, y, z, r, mat, q=1.0): return C.loft(n, [(x, y, z - r * q * math.cos(math.pi * j / 16), max(.003, r * math.sin(math.pi * j / 16)), max(.003, r * math.sin(math.pi * j / 16))) for j in range(17)], mat, 48, 2)
 
+def soft(C, loc, d, w, h, power, col):
+    """light of the sky that fills the room: seen neither by the camera nor in the polished stone"""
+    import bpy
+    old = set(bpy.data.objects); C.area(loc, d, w, h, power, col=col)
+    for o in set(bpy.data.objects) - old: o.visible_glossy = False; o.visible_camera = False
+
 def fire(C, a, b, y, z, h=.42, d=.34):
     """a long gas fire in a dark opening; the front of the opening is y, towards -y"""
     C.box('FiB', a, b, y + d - .02, y + d, z, z + h, 'black', 0); C.box('FiF', a, b, y, y + d, z - .02, z, 'black', 0); C.box('FiT', a, b, y, y + d, z + h, z + h + .02, 'black', 0); [C.box('FiS', u, u + .02, y, y + d, z, z + h, 'black', 0) for u in (a - .02, b)]
@@ -38,9 +44,9 @@ def patio(light):
     C.box('Roof', x0 + .6, x1 + .6, y0 - .4, y1 + .1, H, H + .05, 'wood', 0); C.box('RoofT', x0 + .5, x1 + .7, y0 - .5, y1 + .2, H + .051, H + .4, 'black', .006)
     for i in range(7): yy = y0 + .4 + i * 1.12; C.box('Bm%d' % i, x0 + .62, x1 + .6, yy - .06, yy + .06, H - .18, H, 'wood', .006)
     for x, yy in ((1.35, y1 - .2), (x1 - .1, y1 - .2), (x0 + .8, y1 - .2)): C.box('Po', x - .08, x + .08, yy - .08, yy + .08, 0, H - .18, 'black', .006)
-    [down(C, x, yy, H, 26) for x in (-3, 0, 3) for yy in (-2.2, .4)]
+    [down(C, x, yy, H, 12) for x in (-3, 0, 3) for yy in (-2.2, .4)]
     sofa(C, 2.0, 1.95, 2.9, 180, z=0); sofa(C, 3.55, -.2, 2.4, 90, z=0); C.box('Tb', 1.1, 2.3, -.45, .35, .30, .36, 'm3', .008, 3); C.box('TbB', 1.2, 2.2, -.35, .25, 0, .30, 'wood', .006); C.place('potted_plant_04', (1.5, -.05, .36), 0, .9); C.place('wooden_bowl_01', (1.95, .0, .36), 0, 1.1)
-    C.place('potted_plant_01', (-3.2, 2.6, 0), 30, 1.5); C.plant(-.05, 2.6, 0, 1.6, .22); C.place('potted_plant_01', (.1, 2.0, 0), 80, 1.0); outside(C, (x0, x1, y0, y1)); view(C, (.35, y0 + .3, 1.6), (.0, y1, 1.2), 20, .35); return C
+    C.place('potted_plant_01', (-3.2, 2.6, 0), 30, 1.5); C.plant(-.05, 2.6, 0, 1.6, .22); C.place('potted_plant_01', (.1, 2.0, 0), 80, 1.0); outside(C, (x0, x1, y0, y1)); soft(C, (0, -1.5, H - .25), (0, .3, -1), 6, 4, 170, col=(1, .97, .93)); view(C, (.35, y0 + .3, 1.6), (.0, y1, 1.2), 20, .8); return C
 
 def fire_lounge(light):
     C = start(light, 'black', 'cream', 'travertine'); H = 3.4; x0, x1, y0, y1 = room(C, 8.0, 6.2, H, 'm2', back=None, lights=((-2.4, -1), (2.4, -1), (0, -1.8))); y = y1 - .03; a, b, z, h = -1.55, -.05, .62, .42
@@ -52,7 +58,7 @@ def fire_lounge(light):
     for i in range(5): cx, cz, r = 1.4 + R.random() * .5, 1.6 + R.random() * .6, .10 + R.random() * .22; C.cyl('ArC%d' % i, (cx, y - .053 - i * .0006, cz), r, .001, ('cloth', 'brass', 'wood', 'dark', 'plaster')[i], 96, 'y')
     for k, x, hh in (('ceramic_vase_01', .4, .28), ('brass_vase_01', 2.7, .34), ('ceramic_vase_02', .7, .24)): C.place(k, (x, y - .26, .38), 0, height=hh)
     C.place('decorative_book_set_01', (2.2, y - .26, .38), 12); C.plant(3.55, y - .5, 0, 2.2, .24); C.box('Rug', -2.4, 2.2, -1.5, 1.5, 0, .022, 'rug', .01); sofa(C, -2.5, .1, 2.7, -90); C.place('modern_arm_chair_01', (2.3, .7, .02), -100); C.place('modern_arm_chair_01', (2.2, -.7, .02), -75)
-    C.box('Tb', -.75, .75, -.45, .45, .26, .34, 'm3', .008, 3); C.box('TbB', -.6, .6, -.3, .3, .02, .26, 'wood', .006); C.place('wooden_bowl_01', (-.3, 0, .34), 0, 1.1); C.place('decorative_book_set_01', (.35, .1, .34), 40); [C.spot((x, y1 - .8, H - .05), (0, .4, -1), 40, 50) for x in (-1.4, .6, 1.8, 3)]; view(C, (.55, y0 + .25, 1.4), (-.15, y1, 1.35), 20, .75); return C
+    C.box('Tb', -.75, .75, -.45, .45, .26, .34, 'm3', .008, 3); C.box('TbB', -.6, .6, -.3, .3, .02, .26, 'wood', .006); C.place('wooden_bowl_01', (-.3, 0, .34), 0, 1.1); C.place('decorative_book_set_01', (.35, .1, .34), 40); [C.spot((x, y1 - .8, H - .05), (0, .4, -1), 40, 50) for x in (-1.4, .6, 1.8, 3)]; soft(C, (0, -1, H - .05), (0, .2, -1), 5, 3, 100, col=(1, .96, .91)); view(C, (.55, y0 + .25, 1.4), (-.15, y1, 1.35), 20, .95); return C
 
 def lamp(C, x, y, z):
     C.loft('LpB', [(x, y, z + q, r, r) for q, r in ((0, .09), (.015, .09), (.03, .035), (.10, .06), (.22, .085), (.34, .055), (.42, .02), (.50, .015))], 'steel', 64, 2); ribbon(C, 'LpS', [(x + .17 * math.cos(k * math.pi / 24), y + .17 * math.sin(k * math.pi / 24), z + .48) for k in range(49)], [(x + .145 * math.cos(k * math.pi / 24), y + .145 * math.sin(k * math.pi / 24), z + .78) for k in range(49)], 'linen', .004); ball(C, 'LpO', x, y, z + .6, .05, 'opal'); C.spot((x, y, z + .62), (0, 0, 1), 14, 120); C.spot((x, y, z + .58), (0, 0, -1), 14, 120)
@@ -76,7 +82,7 @@ def long_hall(light):
     C.box('Earth', -60, 60, y1 + .3, 60, -.3, -.08, 'lawnbed', 0); C.lawn([(-7, 7, y1 + .5, y1 + 7)]); [C.place('shrub_02', (-7 + i * .7, y1 + 7 + .3 * (i % 2), 0), i * 50, 1.0 + .1 * (i % 3), part=i) for i in range(21)]; C.place('island_tree_01', (-2.5, y1 + 5, 0), 30, height=7); C.place('tree_small_02', (2.4, y1 + 4.4, 0), 0, height=4.6); C.horizon(0, 6)
     if C.dusk: C.sky('belfast_sunset_puresky', 20, .5)
     else: C.sky('kloofendal_48d_partly_cloudy_puresky', 60, 1.1); C.sun((.22, -.8, -.6), 4.5)
-    view(C, (.15, y0 + .25, 1.45), (-.05, y1, 1.2), 20, .6); return C
+    soft(C, (0, -1, H - .05), (0, .1, -1), 3, 5, 130, col=(1, .96, .91)); view(C, (.15, y0 + .25, 1.45), (-.05, y1, 1.2), 20, .95); return C
 
 def basin(C, n, x, y, z, r=.21): C.loft(n, [(x, y, z, r * .72, r * .6), (x, y, z + .02, r * .85, r * .7), (x, y, z + .11, r * 1.08, r * .85), (x, y, z + .125, r * 1.1, r * .87), (x, y, z + .122, r * 1.04, r * .82), (x, y, z + .04, r * .8, r * .62), (x, y, z + .025, r * .4, r * .3)], 'ceramic', p=2.4)
 def tap(C, x, y, z): C.cyl('T', (x, y - .05, z), .012, .10, 'brass', 32, 'y'); C.cyl('U', (x, y - .14, z), .011, .16, 'brass', 32, 'y'); C.cyl('V', (x, y - .215, z - .02), .012, .04, 'brass'); C.cyl('Tk', (x + .12, y - .03, z), .02, .05, 'brass', 32, 'y')
@@ -114,7 +120,7 @@ def cafe(light):
     a, b = x0 + .7, -1.95; C.box('Br', a, b, .2, y - .9, 1.02, 1.07, 'm3', .006, 3); C.box('BrF', a + .08, b - .12, .3, y - .92, 0, 1.02, 'm3', 0); [C.box('BrN%d' % i, b - .12, b - .095, .32 + i * .1, .37 + i * .1, .06, 1.0, 'woodv', .003) for i in range(18)]; C.box('BrL', b - .118, b - .1, .3, y - .95, 1.0, 1.012, 'led', 0); [stool(C, b + .32, .75 + i * .75) for i in range(2)]
     [C.box('Sh%d' % i, a, b, y - .26, y, z, z + .035, 'wood', .003) for i, z in enumerate((1.55, 2.05, 2.55))]; [C.place(k, (a + .2 + j * .33, y - .13, z + .035), j * 50, height=h) for z in (1.55, 2.05) for j, (k, h) in enumerate((('jug_01', .24), ('ceramic_vase_02', .28), ('brass_vase_01', .3), ('ceramic_vase_04', .22)))]; C.box('ShL', a, b, y - .02, y - .01, 1.52, 1.53, 'led', 0)
     for i in range(3): yy = .6 + i * .75; C.cyl('Pd%d' % i, ((a + b) / 2, yy, 2.1), .13, .16, 'brass', 64, r2=.05); C.cyl('PdW%d' % i, ((a + b) / 2, yy, 2.85), .003, 1.4, 'black', 8); C.spot(((a + b) / 2, yy, 2.0), (0, 0, -1), 20, 80)
-    C.plant(x1 - .5, y - 2.4, 0, 2.1, .24); C.plant(x0 + .5, -.6, 0, 1.8, .2); [C.spot((x, y1 - .9, H + .1), (0, .4, -1), 45, 50) for x in (-.9, .5, 1.8, 3.1)]; view(C, (.7, y0 + .25, 1.5), (.15, y1, 1.15), 20, .75); return C
+    C.plant(x1 - .5, y - 2.4, 0, 2.1, .24); C.plant(x0 + .5, -.6, 0, 1.8, .2); [C.spot((x, y1 - .9, H + .1), (0, .4, -1), 45, 50) for x in (-.9, .5, 1.8, 3.1)]; soft(C, (0, -1, H), (0, .2, -1), 5, 3, 130, col=(1, .96, .91)); view(C, (.7, y0 + .25, 1.5), (.15, y1, 1.15), 20, 1.0); return C
 
 def garden_room(light):
     C = start(light, 'cream', 'travertine', 'white'); W, D, H = 6.4, 6.0, 3.2; x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2; C.box('Floor', x0, x1, y0, y1, -.04, 0, 'm1', 0); C.box('Right', x1, x1 + .3, y0, y1 + .3, 0, H + .4, 'plaster', 0); C.box('Front', x0 - .3, x1 + .3, y0 - .3, y0, 0, H + .4, 'plaster', 0); k = .55
@@ -136,7 +142,7 @@ def courtyard(light):
     sofa(C, -2.2, 2.6, 2.3, 180, z=0); C.place('modern_arm_chair_01', (-3.5, .8, 0), 80); C.box('Tb', -2.75, -1.75, .7, 1.4, .30, .36, 'm4', .008, 3); C.box('TbB', -2.6, -1.9, .85, 1.25, 0, .30, 'wood', .006); C.place('wooden_bowl_01', (-2.4, 1.05, .36), 0, 1.1); C.place('jug_01', (-2.0, 1.1, .36), 0, height=.24)
     for x, y, z, s in ((.75, y1 + .3, .45, 1.3), (4.0, y1 + .3, .45, 1.3), (3.9, -.2, 0, 1.6)): C.place('potted_plant_01', (x, y, z), 50 * x, s)
     C.plant(3.8, 1.7, 0, 2.2, .26); [(C.box('Wl', x - .05, x + .05, y1 + .5, y1 + .6, 1.9, 2.25, 'brass', .004), C.spot((x, y1 + .48, 2.26), (0, -.1, 1), 16, 80), C.spot((x, y1 + .48, 1.88), (0, -.1, -1), 16, 80)) for x in (1.05, 3.75)]
-    outside(C, (x0, .2, y0, y1 + .2)); view(C, (.4, y0 + .3, 1.85), (-.15, y1, .85), 20, .3); return C
+    outside(C, (x0, .2, y0, y1 + .2)); view(C, (.4, y0 + .3, 1.85), (-.15, y1, .85), 20, -.35); return C
 
 BRIGHT = {
  'patio': (patio, 'Patio', 'Garden patio with fire', ('Fireplace', 'Floor', 'Coffee table')), 'courtyard': (courtyard, 'Patio', 'Courtyard with steps', ('Floor', 'Wall', 'Steps', 'Planters and table')), 'garden_room': (garden_room, 'Patio', 'Glass garden room', ('Floor', 'Low wall', 'Sill and table')),
