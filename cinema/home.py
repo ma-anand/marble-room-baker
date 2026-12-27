@@ -321,9 +321,10 @@ def sink(light, kind):
     if kind == 'double': [(hole(s * .235, y, .215, .21, 7), bowl('Bw', s * .235, y, .215, .21, 7, 'steel')) for s in (-1, 1)]
     if kind == 'round': hole(0, y, .235, .235, 2); bowl('Bw', 0, y, .235, .235, 2, 'brass', .866, .19)
     if apron:
-        hole(0, y - .02, .40, .235, 9, .5); a, b, f, g = -.43, .43, -d - .035, -.075; k = .035
+        hole(0, y - .09, .40, .305, 9, .5); a, b, f, g = -.43, .43, -d - .035, -.075; k = .035
         for n, q in dict(f=(a, b, f, f + k, .64, .905), g=(a, b, g - k, g, .64, .88), l=(a, a + k, f + k, g - k, .64, .905), r=(b - k, b, f + k, g - k, .64, .905), b=(a, b, f, g, .60, .64)).items(): C.box('Ap' + n, *q, 'm3', .004 if n == 'f' else 0)
         C.cyl('Dr', (0, y, .643), .045, .006, 'brass', 64)
+        for i, (u, v) in enumerate(((-.665, -.434), (.434, .765))): C.box('Fil%d' % i, u, v, -d + .02, -d + .042, .594, .85, 'cab', .002)
     n = 6; w = (x1 - x0 - .1) / n; C.box('Carc', x0 + .12, x1, -d + .045, -.01, .1, .58 if apron else .62, 'black', 0)
     for i in range(n):
         u = x0 + .1 + i * w; mid = u < .43 and u + w > -.43; C.box('Dr%d' % i, u + .002, u + w - .002, -d + .02, -d + .042, .105, .59 if apron and mid else .85, 'cab', .002); C.box('DrH%d' % i, u + .1, u + w - .1, -d + .004, -d + .02, .545 if apron and mid else .805, .555 if apron and mid else .815, 'brass', .002)
