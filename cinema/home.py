@@ -57,10 +57,17 @@ def again(C, o, loc, turn=0, scale=1):
     q = bpy.data.objects.new(o.name, o.data); q.matrix_world = Matrix.Translation(loc) @ Matrix.Rotation(turn, 4, 'Z') @ Matrix.Scale(scale, 4); C.scn.collection.objects.link(q); return q
 
 def baluster(C, mat, h=.78):
+    shape = getattr(C, 'balshape', 'round')
     """turned marble pillar: square blocks, round shaft with rings"""
     if 'bal' not in C.__dict__:
         S = [(0, .055), (.10, .055), (.105, .038), (.12, .046), (.14, .046), (.155, .032), (.20, .036), (.30, .060), (.38, .066), (.46, .058), (.58, .036), (.68, .029), (.76, .031), (.80, .045), (.83, .045), (.85, .034), (.87, .052), (.90, .055), (1, .055)]
-        o = C.loft('Bal', [(0, 0, z * h, r, r) for z, r in S], mat, 32, 2); C.scn.collection.objects.unlink(o); C.bal = o
+        if shape == 'slim': S = [(0, .05), (.10, .05), (.105, .03), (.13, .036), (.15, .024), (.5, .034), (.85, .024), (.87, .036), (.895, .03), (.90, .05), (1, .05)]
+        if shape == 'square': o = C.box('Bal', -.038, .038, -.038, .038, .05, h - .05, mat, .006, 3)
+        elif shape == 'oct':
+            o = C.loft('Bal', [(0, 0, z * h, r, r) for z, r in ((.08, .040), (.14, .040), (.18, .052), (.5, .060), (.82, .052), (.86, .040), (.92, .040))], mat, 8, 2)
+            for f in o.data.polygons: f.use_smooth = False
+        else: o = C.loft('Bal', [(0, 0, z * h, r, r) for z, r in S], mat, 32, 2)
+        C.scn.collection.objects.unlink(o); C.bal = o
         a = C.box('BalB', -.062, .062, -.062, .062, 0, .085, mat, .004); C.scn.collection.objects.unlink(a); C.balb = a
     return C.bal
 def pillar(C, x, y, z, mat, h=.78): baluster(C, mat, h); again(C, C.bal, (x, y, z)); again(C, C.balb, (x, y, z)); again(C, C.balb, (x, y, z + h - .085))
@@ -215,8 +222,8 @@ def pooja_temple(light):
     view(C, (.6, y0 + .25, 1.45), (-.05, y1, 1.75), 21); return C
 
 # ------------------------------------------------------------ balconies
-def balcony(light, kind):
-    C = start(light, 'white' if kind == 'pillar' else 'black', 'travertine', 'cream'); W, D, H = 3.4, 7.6, 3.0; x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2; Z = -3.7
+def balcony(light, kind, bal='round'):
+    C = start(light, 'white' if kind == 'pillar' else 'black', 'travertine', 'cream'); C.balshape = bal; W, D, H = 3.4, 7.6, 3.0; x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2; Z = -3.7
     C.box('Floor', x0, x1, y0, y1, -.04, 0, 'm3', 0); C.box('Slab', x0 - .02, x1, y0, y1 + .02, -.3, -.041, 'plaster', .004); C.box('Wall', x1, x1 + .3, y0, -1.7, 0, H, 'm2', 0); C.box('Wall2', x1, x1 + .3, 1.5, y1 + .2, 0, H, 'm2', 0); C.box('WallT', x1, x1 + .3, -1.7, 1.5, 2.5, H, 'm2', 0); C.box('Front', x0, x1 + .3, y0 - .3, y0, 0, H, 'plaster', 0)
     mull(C, 'Dr', -1.7, 1.5, x1 + .12, 0, 2.5, 3, 'y'); C.curtain('Cu', -1.6, -.5, x1 + .45, .02, 2.45, 'sheer', 'y'); C.box('InF', x1 + .3, x1 + 4, -4, 4, -.04, 0, 'wood', 0); C.box('InB', x1 + 4, x1 + 4.2, -4, 4, 0, H, 'plaster', 0); C.box('InC', x1 + .3, x1 + 4, -4, 4, H, H + .1, 'ceil', 0); C.box('InS', x1 + .3, x1 + 4, 4, 4.2, 0, H, 'plaster', 0); C.area((x1 + 2.2, 0, H - .1), (0, 0, -1), 2, 3, 110)
     C.box('Soff', x0 - .1, x1 + .3, y0 - .3, y1 + .2, H, H + .04, 'wood', 0); C.box('Roof', x0 - .12, x1 + .3, y0 - .3, y1 + .22, H + .041, H + .34, 'plaster', .004); [down(C, 0, y, H, 45) for y in (-2.6, -.8, 1.0, 2.8)]; C.box('SofL', x1 - .03, x1 - .015, y0, y1, H - .02, H - .008, 'led', 0)
@@ -301,6 +308,30 @@ def kitchen_platform(light):
     for x in (-1.9, -.6, hx, 1.9): C.spot((x, y1 - .75, H), (0, .35, -1), 40, 60)
     view(C, (.35, y0 + .25, 1.45), (.0, y1, 1.15), 21, .75); return C
 
+def sink(light, kind):
+    apron = kind == 'apron'; C = start(light, *(('black', 'white', 'cream') if apron else ('black', 'white'))); C.plain('cab', (.20, .22, .20), .32, coat=.25); x0, x1, y0, y1 = -2.2, 2.2, -2.4, 0; H = 3.0; d = .64
+    C.box('FloorS', x0, x1, y0, y1, -.04, 0, 'wood', 0); C.box('Back', x0 - .3, x1 + .3, y1, y1 + .3, 0, H, 'm2', 0); C.box('Right', x1, x1 + .3, y0, y1, 0, H, 'plaster', 0); C.box('Front', x0 - .3, x1 + .3, y0 - .3, y0, 0, H, 'plaster', 0); C.box('Ceil', x0 - .3, x1 + .3, y0 - .3, y1 + .3, H, H + .2, 'ceil', 0); mull(C, 'Win', y0, y1, x0, 0, H, 2, 'y'); garden(C, x0, y0, y1, H)
+    top = C.box('Top', x0 + .1, x1, -d, 0, .86, .90, 'm1', .004, 3); top.name = 'Top'
+    def hole(x, y, a, b, p, z0=.80):
+        k = C.loft('Hole', [(x, y, z, a, b) for z in (z0, .95)], 'm1', 128, p); m = top.modifiers.new('h', 'BOOLEAN'); m.object = k; m.operation = 'DIFFERENCE'; m.solver = 'EXACT'; bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(top.evaluated_get(bpy.context.evaluated_depsgraph_get())); top.modifiers.clear(); top.data = me; bpy.data.objects.remove(k)
+    def bowl(n, x, y, a, b, p, mat, z=.858, deep=.20):
+        C.loft(n, [(x, y, z - deep - .012, a * .8, b * .8), (x, y, z - deep, a * .95, b * .95), (x, y, z - .01, a + .02, b + .02), (x, y, z, a + .02, b + .02), (x, y, z, a + .002, b + .002), (x, y, z - .012, a, b), (x, y, z - deep + .04, a * .965, b * .95), (x, y, z - deep + .012, a * .92, b * .88), (x, y, z - deep + .004, a * .78, b * .7), (x, y, z - deep, .05, .05)], mat, 128, p); C.cyl('Dr', (x, y, z - deep + .003), .042, .006, 'steel', 64); C.cyl('Dq', (x, y, z - deep + .007), .028, .004, 'black', 64)
+    y = -.33
+    if kind == 'single': hole(0, y, .38, .21, 7); bowl('Bw', 0, y, .38, .21, 7, 'steel')
+    if kind == 'double': [(hole(s * .235, y, .215, .21, 7), bowl('Bw', s * .235, y, .215, .21, 7, 'steel')) for s in (-1, 1)]
+    if kind == 'round': hole(0, y, .235, .235, 2); bowl('Bw', 0, y, .235, .235, 2, 'brass', .866, .19)
+    if apron:
+        hole(0, y - .02, .40, .235, 9, .5); a, b, f, g = -.43, .43, -d - .035, -.075; k = .035
+        for n, q in dict(f=(a, b, f, f + k, .64, .905), g=(a, b, g - k, g, .64, .88), l=(a, a + k, f + k, g - k, .64, .905), r=(b - k, b, f + k, g - k, .64, .905), b=(a, b, f, g, .60, .64)).items(): C.box('Ap' + n, *q, 'm3', .004 if n == 'f' else 0)
+        C.cyl('Dr', (0, y, .643), .045, .006, 'brass', 64)
+    n = 6; w = (x1 - x0 - .1) / n; C.box('Carc', x0 + .12, x1, -d + .045, -.01, .1, .58 if apron else .62, 'black', 0)
+    for i in range(n):
+        u = x0 + .1 + i * w; mid = u < .43 and u + w > -.43; C.box('Dr%d' % i, u + .002, u + w - .002, -d + .02, -d + .042, .105, .59 if apron and mid else .85, 'cab', .002); C.box('DrH%d' % i, u + .1, u + w - .1, -d + .004, -d + .02, .545 if apron and mid else .805, .555 if apron and mid else .815, 'brass', .002)
+    C.cyl('Tb', (0, -.065, .905), .03, .012, 'brass', 64); tube(C, 'Tp', [(0, -.065, .90 + z) for z in (0, .15, .28)] + [(0, -.065 - .10 + .10 * math.cos(t * math.pi / 16), 1.18 + .10 * math.sin(t * math.pi / 16)) for t in range(1, 17)] + [(0, -.265, 1.12)], .013, 'brass'); C.cyl('Tq', (0, -.265, 1.105), .018, .05, 'brass', 48); rod(C, 'Tl', (.02, -.065, .98), (.11, -.065, 1.02), .008, 'brass')
+    C.box('Shf', -1.5, 1.6, -.2, 0, 1.52, 1.555, 'wood', .003); C.box('ShL', -1.45, 1.55, -.03, -.018, 1.505, 1.518, 'led', 0); C.area((0, -.12, 1.5), (0, -.1, -1), 2.9, .05, 26); [C.place(k, (x, -.1, 1.555), x * 90, height=h) for k, x, h in (('ceramic_vase_02', -1.1, .28), ('jug_01', -.7, .22), ('brass_vase_01', .75, .3), ('ceramic_vase_04', 1.1, .24))]
+    C.place('wooden_bowl_01', (.95, -.32, .90), 20, 1.1); C.place('potted_plant_04', (-1.0, -.2, .90), 0, 1.0); C.box('Tw', .55, .75, -.42, -.12, .90, .93, 'towel', .012, 4); [down(C, x, -1.0, H, 30) for x in (-1.1, 0, 1.1)]; C.spot((0, -.9, 2.9), (0, .3, -1), 40, 50)
+    view(C, (.42, -1.75, 1.72), (-.02, 0, .82), 27, .75); return C
+
 # ------------------------------------------------------------ bathroom, bedroom, dining, TV walls, parking
 def bath_royal(light):
     C = start(light, 'black', 'white', 'goldonyx', 'white'); H = 3.2; x0, x1, y0, y1 = room(C, 6.0, 5.2, H, 'm4', lights=((-1.4, -.8), (1.4, -.8)), win=3); C.box('Fe', x0, x1, y1 - .03, y1, 0, H, 'm2', 0); a, b = -.75, 2.65; y = y1 - .03
@@ -364,9 +395,28 @@ def tvwall(light, kind):
     C.box('Rug', -2.1, 2.1, -1.6, 1.3, 0, .022, 'rug', .01); sofa(C, -2.2, -.2, 2.1, -90); C.place('modern_arm_chair_01', (2.05, .1, .02), -80); C.cyl('T1', (-.2, -.1, .36), .48, .04, 'm1', 128); C.cyl('T1l', (-.2, -.1, .18), .05, .34, 'brass'); C.cyl('T2', (.5, .25, .26), .32, .035, 'm1', 128); C.cyl('T2l', (.5, .25, .13), .03, .24, 'brass'); C.place('wooden_bowl_01', (-.25, -.1, .38), 0, 1.1); C.plant(3.2, 2.2, 0, 2.0); C.plant(-3.1, 2.1, 0, 2.2)
     [C.spot((x, y1 - .8, H - .05), (0, .4, -1), 55, 50) for x in (-2.1, -.8, .8, 2.1)]; view(C, (.7, y0 + .25, 1.45), (-.05, y1, 1.45), 21); return C
 
-def parking(light):
+def shaft(C, n, x, y, r, z0, z1, mat, shape='round'):
+    """a round, 8 side, 6 side or fluted column; the slab is laid round it without a break"""
+    k = dict(oct=8, six=6, flute=480).get(shape, 128); cut = lambda a: r - (.022 * math.sqrt(max(0, math.sin(20 * a))) if shape == 'flute' else 0); turn = math.pi / k if k < 10 else 0; bm = bmesh.new(); L = bm.loops.layers.uv.new('uv')
+    P = [(x + cut(2 * math.pi * i / k) * math.cos(2 * math.pi * i / k + turn), y + cut(2 * math.pi * i / k) * math.sin(2 * math.pi * i / k + turn)) for i in range(k)]; S = [0]
+    for i in range(k): S.append(S[-1] + math.dist(P[i], P[(i + 1) % k]))
+    A = [bm.verts.new((*p, z0)) for p in P]; B = [bm.verts.new((*p, z1)) for p in P]; bm.faces.new(A[::-1]); bm.faces.new(B)
+    U = []
+    for i in range(k): j = (i + 1) % k; bm.faces.new((A[i], A[j], B[j], B[i])); U.append([(S[i], z0), (S[i + 1], z0), (S[i + 1], z1), (S[i], z1)])
+    o = C._obj(n, bm, mat); D = o.data.uv_layers['uv'].data
+    for f in o.data.polygons:
+        if f.index < 2: continue
+        f.use_smooth = k > 10
+        for l, q in zip(f.loop_indices, U[f.index - 2]): D[l].uv = (q[0] + x * .37, q[1])
+    return o
+
+def column(C, x, y, z0, z1, shape):
+    if shape == 'square': return C.box('Pc', x - .24, x + .24, y - .24, y + .24, z0, z1, 'm1', .008, 3)
+    return shaft(C, 'Pc', x, y, .25 if shape != 'six' else .26, z0, z1, 'm1', shape)
+
+def parking(light, shape='square'):
     C = start(light, 'white', 'travertine', 'granite'); H = 3.1; W, D = 9.0, 8.0; x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2; C.box('Floor', x0, x1, y0, y1, -.05, 0, 'm3', 0); C.box('Back', x0, x1 + .3, y1, y1 + .3, 0, H + .3, 'm2', 0); C.box('Right', x1, x1 + .3, y0, y1, 0, H + .3, 'plaster', 0); C.box('Ceil', x0 - .4, x1 + .3, y0 - .3, y1 + .3, H, H + .3, 'wood', 0); C.box('Front', x0, x1 + .3, y0 - .3, y0, 0, H, 'plaster', 0)
-    for x, y in ((-3.9, 2.6), (-3.9, -1.2), (.55, 2.6), (.55, -1.2)): C.box('Pc', x - .24, x + .24, y - .24, y + .24, .12, H - .14, 'm1', .008, 3); C.box('Pb', x - .30, x + .30, y - .30, y + .30, 0, .12, 'm1', .01, 3); C.box('Pt', x - .30, x + .30, y - .30, y + .30, H - .14, H, 'm1', .01, 3); C.box('Pr', x - .246, x + .246, y - .246, y + .246, .30, .315, 'brass', .001); C.box('Ps', x - .246, x + .246, y - .246, y + .246, H - .33, H - .315, 'brass', .001)
+    for x, y in ((-3.9, 2.6), (-3.9, -1.2), (.55, 2.6), (.55, -1.2)): column(C, x, y, .12, H - .14, shape); C.box('Pb', x - .30, x + .30, y - .30, y + .30, 0, .12, 'm1', .01, 3); C.box('Pt', x - .30, x + .30, y - .30, y + .30, H - .14, H, 'm1', .01, 3); [C.box('Pr', x - .246, x + .246, y - .246, y + .246, z, z + .015, 'brass', .001) if shape == 'square' else shaft(C, 'Pr', x, y, .262 if shape != 'six' else .272, z, z + .015, 'brass', shape if shape in ('oct', 'six') else 'round') for z in (.30, H - .33)]
     C.place('covered_car', (-1.7, 1.0, 0), 0); C.box('Wd', 2.0, 3.2, y1 - .05, y1, 0, 2.4, 'woodv', .004); C.box('WdF', 1.93, 3.27, y1 - .03, y1, 0, 2.47, 'black', .004); C.cyl('WdH', (3.05, y1 - .09, 1.1), .014, .7, 'brass'); [C.box('StP%d' % i, 1.8, 3.4, y1 - .9 + i * .3, y1, i * .1, (i + 1) * .1, 'm3', .006) for i in (0,)]
     for x in (1.45, 3.75): C.box('Wl', x - .06, x + .06, y1 - .09, y1, 1.7, 2.05, 'brass', .005); C.spot((x, y1 - .12, 2.06), (0, -.1, 1), 22, 80); C.spot((x, y1 - .12, 1.69), (0, -.1, -1), 22, 80)
     for y in (-2.6, .2, 2.6): [down(C, x, y, H, 60) for x in (-2.6, -.8, 2.4)]
@@ -389,3 +439,10 @@ SCENES = {
 import sys; sys.modules.setdefault("home", sys.modules[__name__])
 from bright import BRIGHT          # the daylight rooms
 SCENES.update(BRIGHT)
+
+# the same room with another shape: <room>__<shape>
+SHAPES = {}
+for k, n in dict(round='Round', oct='8 side', six='6 side', flute='Fluted').items(): SHAPES['parking__' + k] = ((lambda l, k=k: parking(l, k)), 'Parking', 'Pillar: ' + n, SCENES['parking'][3])
+for k, n in dict(square='4 side', oct='8 side', slim='Slim').items(): SHAPES['balcony_pillar__' + k] = ((lambda l, k=k: balcony(l, 'pillar', k)), 'Balcony', 'Railing: ' + n, SCENES['balcony_pillar'][3])
+for k, n in dict(single='Single steel', double='Double steel', round='Round brass', apron='Stone, front showing').items(): SHAPES['sink__' + k] = ((lambda l, k=k: sink(l, k)), 'Kitchen', 'Sink: ' + n, ('Counter', 'Splashback', 'Sink stone') if k == 'apron' else ('Counter', 'Splashback'))
+SCENES.update(SHAPES)
