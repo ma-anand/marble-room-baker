@@ -77,6 +77,7 @@ def newel(C, n, x, y, z, h, mat, r=.11):
 def room(C, W, D, H, floor='m4', back='plaster', cove=True, win=4, lights=((-1.6, 0), (1.6, 0)), power=45):
     """floor, walls, garden window on the left, ceiling with a hidden light"""
     x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
+    C.dims = (x0, x1, y0, y1, H)
     C.box('Floor', x0, x1, y0, y1, -.04, 0, floor, 0); C.box('Right', x1, x1 + .3, y0, y1, 0, H + .3, 'plaster', 0); C.box('Front', x0 - .3, x1 + .3, y0 - .3, y0, 0, H + .3, 'plaster', 0)
     if back: C.box('Back', x0 - .3, x1 + .3, y1, y1 + .3, 0, H + .3, back, 0)
     mull(C, 'Win', y0, y1, x0, 0, H - .1, win, 'y'); C.curtain('C1', y0 + .05, y0 + 1.2, x0 + .24, .02, H - .05, 'sheer', 'y'); C.curtain('C2', y1 - .75, y1 - .06, x0 + .24, .02, H - .05, 'sheer', 'y')
