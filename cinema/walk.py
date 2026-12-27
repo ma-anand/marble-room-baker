@@ -3,7 +3,7 @@ Plain Python (no Blender), so the page's TV overlay and the film use the same nu
 Points: (x, y, height, look at x, y, z, exposure). 'v' = villa coordinates, 'h' = inside the house; h = v + (5.45, -9.9, -.45)."""
 import math
 FPS, LENS, OFF = 30, 21, (5.45, -9.9, -.45)
-SPEED, TURN = 1.15, 40            # metres and degrees a second
+SPEED, TURN = 1.0, 17             # metres and degrees a second: a film camera turns slowly, or fine lines and lights flicker
 CLIPS = {
  'c1': ('v', [(.9, -18.2, 1.55, .9, 0, 2.5, 1.0), (.93, -14.5, 1.55, .9, 0, 2.5, 1.0), (.98, -10.5, 1.55, .2, 0, 2.6, 1.0), (1.0, -7.0, 1.55, .6, 1, 2.5, 1.0), (1.0, -4.4, 1.6, .98, 2.3, 2.35, .95)]),
  'c2': ('v', [(1.0, -4.4, 1.6, .98, 2.3, 2.35, .95), (1.03, -3.2, 1.62, 1.0, 2.3, 2.25, .92), (1.08, -1.5, 2.0, 1.03, 7.8, 2.2, .85), (1.15, 1.2, 2.0, 1.05, 7.8, 2.05, .75), (1.15, 3.2, 2.0, 1.0, 7.8, 2.0, .65), (1.0, 5.2, 2.0, .3, 7.8, 2.0, .62), (.35, 6.45, 2.0, -3.4, 8.6, 2.1, .6), (-1.25, 6.85, 2.0, -7.05, 12.5, 2.45, .6)]),
@@ -31,7 +31,7 @@ def path(clip):
         for j in range(1, n + 1): P.append([_cr(*(r[k] for r in q), j / n) for k in range(6)])
     S = [0]
     for a, b in zip(P, P[1:]): S.append(S[-1] + max(math.dist(a[:3], b[:3]) / SPEED, abs(b[3] - a[3]) / TURN, 1e-5))      # seconds at walking pace
-    T, e = S[-1], 1.1; dur = T + e; N = round(dur * FPS); out = []; i = 0                 # e = seconds to start and to stop
+    T, e = S[-1], 1.6; dur = T + e; N = round(dur * FPS); out = []; i = 0                 # e = seconds to start and to stop
     for f in range(N + 1):
         t = f / N * dur
         def ramp(t): return e * ((t / e) ** 3 - .5 * (t / e) ** 4)          # soft start: speed goes 0 to 1 without a jerk
@@ -39,8 +39,8 @@ def path(clip):
         s = min(T, max(0, s))
         while i < len(S) - 2 and S[i + 1] < s: i += 1
         k = (s - S[i]) / (S[i + 1] - S[i]); out.append([a + (b - a) * k for a, b in zip(P[i], P[i + 1])])
-    # a hand-carried camera has no corners: a soft average over half a second, the ends stay where they are
-    r = 11; W = [math.exp(-(j / 5.5) ** 2) for j in range(-r, r + 1)]; w = sum(W); R = []
+    # no corners in the way or in the turning: a soft average over about a second, the ends stay where they are
+    r = 30; W = [math.exp(-(j / 14) ** 2) for j in range(-r, r + 1)]; w = sum(W); R = []
     for f in range(len(out)):
         q = [0] * 6
         for j in range(-r, r + 1):
@@ -49,6 +49,8 @@ def path(clip):
             if g > len(out) - 1: v = [2 * a - b for a, b in zip(out[-1], out[max(2 * len(out) - 2 - g, 0)])]
             for k in range(6): q[k] += v[k] * W[j + r] / w
         R.append(q)
+    a, b = K[0], K[-1]                       # the horizon and the brightness go once from the first stop to the next, never up and down on the way
+    for f, q in enumerate(R): k = ease(f, 0, len(R) - 1); q[4] = a[4] + (b[4] - a[4]) * k; q[5] = a[5] + (b[5] - a[5]) * k
     return R
 
 def ease(t, a, b): t = min(1, max(0, (t - a) / (b - a))); return t * t * t * (t * (6 * t - 15) + 10)

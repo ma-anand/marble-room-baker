@@ -339,6 +339,15 @@ class Cine:
         o = bpy.data.objects['walk']; c = o.data; s.scn.camera = o; c.lens = lens; c.sensor_width = 36; c.clip_start = .02; c.clip_end = 500; c.dof.use_dof = False
         o.location = (x, y, z); o.rotation_euler = (math.pi / 2, 0, math.radians(yaw - 90)); c.shift_y = lens / 36 * sl; s.scn.view_settings.exposure = ex
 
+    def blur(s, before, now, after, lens):
+        """the camera moves while the picture is taken (half of the frame time), as in a real film camera"""
+        for f, p in ((1, before), (2, now), (3, after)):
+            s.pose(p, lens); o = s.scn.camera
+            for k in ('location', 'rotation_euler'): o.keyframe_insert(k, frame=f)
+        for c in o.animation_data.action.fcurves:
+            for q in c.keyframe_points: q.interpolation = 'LINEAR'
+        R = s.scn.render; R.use_motion_blur = True; R.motion_blur_shutter = .5; R.motion_blur_position = 'CENTER'; s.scn.frame_set(2); s.pose(now, lens)
+
     def swing(s, gate, door):
         from common import turn, DOOR
         turn(s, s.gate[0], -.95, -12.11, gate); turn(s, s.gate[1], 2.75, -12.11, -gate); turn(s, s.leaf, *DOOR, door)
