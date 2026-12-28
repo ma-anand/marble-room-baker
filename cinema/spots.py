@@ -2,13 +2,13 @@
 The first one is the middle of the room. Names are shown on the buttons of the page."""
 SPOTS = {
  'stairs_float': [('front', 'Stairs, front', (-1.2, -1.2, 1.5), (0, 3.3, 1.7), 90), ('steps', 'Step and riser', (-2.5, 1.0, 1.15), (-1.7, 2.4, .55), 75), ('top', 'Top of the stairs', (2.15, 2.67, 4.45), (-1.2, 2.6, 1.6), 90)],
- 'stairs_royal': [('front', 'Stairs, front', (0, -3.0, 1.6), (0, 4.5, 1.9), 90), ('steps', 'Step and riser', (.35, -2.15, .95), (.1, -1.0, .35), 75), ('top', 'Top of the stairs', (0, 3.25, 4.2), (0, -1.5, 1.4), 90)],
- 'stairs_l': [('front', 'Stairs, front', (-.5, -1.9, 1.55), (1.7, 3.7, 1.7), 90), ('steps', 'Step and riser', (3.1, -.45, 1.15), (3.2, .95, .4), 75), ('top', 'Top of the stairs', (-.3, 3.08, 4.6), (2.6, 2.9, 2.2), 90)],
- 'stairs_curve': [('front', 'Stairs, front', (-1.6, -2.3, 1.55), (.7, 1.5, 1.6), 90), ('steps', 'Step and riser', (-1.2, -.9, 1.15), (0, -1.15, .4), 75), ('top', 'Top of the stairs', (.3, 2.35, 4.45), (2.1, 1.7, 2.2), 90)],
+ 'stairs_royal': [('front', 'Stairs, front', (0, -3.0, 1.6), (0, 4.5, 1.9), 90), ('steps', 'Step and riser', (.35, -2.15, .95), (.1, -1.0, .35), 75), ('top', 'Top of the stairs', (.45, 1.2, 3.25), (-.05, 4.5, 2.75), 90)],
+ 'stairs_l': [('front', 'Stairs, front', (-.5, -1.9, 1.55), (1.7, 3.7, 1.7), 90), ('steps', 'Step and riser', (3.1, -.45, 1.15), (3.2, .95, .4), 75), ('top', 'Top of the stairs', (1.55, 3.05, 3.75), (-1.6, 3.0, 2.9), 90)],
+ 'stairs_curve': [('front', 'Stairs, front', (-1.6, -2.3, 1.55), (.7, 1.5, 1.6), 90), ('steps', 'Step and riser', (-1.2, -.9, 1.15), (0, -1.15, .4), 75), ('top', 'Top of the stairs', (1.89, 1.67, 3.8), (-.7, 2.55, 2.85), 90)],
  'kitchen_l': [('middle', 'Whole kitchen', (1.35, -1.5, 1.5), (-.2, 2.9, 1.2), 90), ('sink', 'Sink', (2.2, .75, 1.55), (2.95, 1.0, .92), 70), ('hob', 'Hob and splashback', (.1, 1.2, 1.5), (.1, 2.9, 1.1), 75)],
  'kitchen_u': [('middle', 'Whole kitchen', (.1, -1.2, 1.5), (0, 2.7, 1.2), 90), ('sink', 'Sink', (-1.25, .45, 1.55), (-2.1, .6, .92), 70), ('hob', 'Hob and splashback', (0, 1.3, 1.5), (0, 2.7, 1.1), 75)],
  'kitchen_parallel': [('middle', 'Whole kitchen', (.15, -1.6, 1.5), (0, 3.3, 1.2), 90), ('sink', 'Sink', (-.6, .4, 1.55), (-1.5, .6, .92), 70), ('hob', 'Hob and splashback', (.75, .6, 1.5), (2.0, .75, 1.1), 75)],
- 'kitchen_platform': [('middle', 'Whole kitchen', (.2, -.8, 1.5), (0, 2.5, 1.15), 90), ('sink', 'Sink', (-1.4, 1.1, 1.55), (-1.55, 2.15, .9), 70), ('hob', 'Hob and splashback', (.4, 1.1, 1.5), (.35, 2.4, 1.1), 75)],
+ 'kitchen_platform': [('middle', 'Whole kitchen', (.2, -.8, 1.5), (0, 2.5, 1.15), 90), ('sink', 'Sink', (-1.4, 1.1, 1.55), (-1.55, 2.15, .9), 70), ('hob', 'Hob and splashback', (.4, 1.3, 1.5), (.35, 2.4, 1.05), 75)],
  'pooja_arch': [('middle', 'Whole room', (.1, -.6, 1.5), (0, 2.5, 1.5), 90), ('close', 'Close to the temple', (0, .95, 1.45), (0, 2.7, 1.35), 75)],
  'pooja_temple': [('middle', 'Whole room', (.3, -.9, 1.5), (0, 2.7, 1.6), 90), ('close', 'Close to the temple', (0, .3, 1.5), (0, 2.3, 1.4), 75)],
  'balcony_pillar': [('middle', 'Whole balcony', (.35, -1.9, 1.55), (-.5, 3.8, 1.1), 90), ('rail', 'Railing', (-.55, -.3, 1.35), (-1.6, .7, .65), 75)],
